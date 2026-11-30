@@ -7,7 +7,8 @@ const { transcribe } = require('./transcription');
 const { writeNewScript, editScript } = require('./writer');
 const { SYSTEM_PROMPT } = require('./scriptDna');
 const { CONSULTATION_HOOK_PROMPT } = require('./consultationHookDna');
-const { AGENTS_CONFIG, runAgent, runPipeline } = require('./agentsSystem');
+const { AGENTS_CONFIG, runAgent, runPipeline, generateVideoDossier } = require('./agentsSystem');
+const { getKnowledgeContext } = require('./knowledgeService');
 const config = require('./config');
 const logger = require('./logger');
 const { OpenAI } = require('openai');
@@ -505,6 +506,27 @@ app.post('/api/agents/pipeline', async (req, res) => {
   }
 });
 
+// ─── Generate Complete 12-Deliverables Video Dossier ──────────────────────────
+app.post('/api/agents/dossier', async (req, res) => {
+  try {
+    const { topic, brandVoice, targetAudience, sirStyleGuide, consultationNotes, creatorProfile } = req.body;
+    if (!topic) return res.status(400).json({ error: 'topic is required' });
+
+    const dossier = await generateVideoDossier({
+      topic,
+      brandVoice,
+      targetAudience,
+      sirStyleGuide,
+      consultationNotes,
+      creatorProfile
+    });
+    res.json({ dossier });
+  } catch (err) {
+    logger.error({ err: err.message }, 'agent dossier error');
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ─── Generate Angles for a Topic (Agent 2: Content Angle Generator) ───────────
 app.post('/api/angles', async (req, res) => {
   try {
@@ -546,8 +568,15 @@ Return ONLY a valid JSON array of 5 strings. No markdown, no extra text.
 
     res.json({ angles: angles.slice(0, 5) });
   } catch (err) {
-    logger.error({ err: err.message }, 'angles error');
-    res.status(500).json({ error: err.message });
+    logger.warn({ err: err.message }, 'Live angles generation failed. Using default high-impact angles.');
+    const fallbackAngles = [
+      `[The Myth Buster] Debunking common myths about "${req.body.topic}" and showing real clinical proof.`,
+      `[Direct Comparison] Side-by-side comparison demonstrating why standard market methods fail.`,
+      `[Behind the Scenes] How Director Vinitt analyzes real cases without generic advice.`,
+      `[The Honest Breakdown] The actual long-term maintenance reality and cost breakdown.`,
+      `[Before vs After Truth] What high-definition macro inspection reveals about hairline craftsmanship.`
+    ];
+    res.json({ angles: fallbackAngles });
   }
 });
 // ─── Generate Ideas from Reference Video Transcription ──────────────────────────
@@ -769,6 +798,89 @@ Rules for you:
     res.json({ reply: resp.choices[0]?.message?.content || '' });
   } catch (err) {
     logger.error({ err: err.message }, 'chat error');
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── Sir Mode: Conversational Multi-Agent Brainstorm (Walk & Talk) ───────────
+app.post('/api/sir/chat', async (req, res) => {
+  try {
+    const { messages, sirStyleGuide, brandVoice, targetAudience } = req.body;
+    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({ error: 'messages array required' });
+    }
+
+    const latestUserMsg = [...messages].reverse().find(m => m.role === 'user')?.content || '';
+    const knowledgeSnippet = getKnowledgeContext({
+      topic: latestUserMsg,
+      brandName: brandVoice?.name || 'American Hairline (AHL)',
+    });
+
+    const systemPrompt = {
+      role: 'system',
+      content: `You are Vinitt's ("Sir's") personal Content Factory Advisory Team talking directly to him while he is on the move (e.g., jogging).
+You combine the instincts of 4 elite specialists:
+1. 🎯 Content Strategist (MOFU/BOFU credibility > cheap virality)
+2. 🪝 Hook Specialist (3 distinct approaches: Verbal, Visual, Contrarian)
+3. 📦 Visual & Prop Specialist (Demonstration > Explanation; tangible studio experiments)
+4. 🧐 Brutally Honest Critic (spots weak framing and upgrades it immediately)
+
+BRAND & STYLE CONTEXT:
+- Brand: ${brandVoice?.name || 'American Hairline (AHL)'}
+- Target Audience: ${targetAudience || 'Men/Women considering non-surgical hair restoration (MOFU/BOFU)'}
+- Sir's Learned Style Guide: ${sirStyleGuide || '50/50 conversational Hinglish, punchy staccato lines, Hemingway 10th-grade readability, zero medical jargon.'}
+- Knowledge Base Intelligence:
+${knowledgeSnippet || 'Focus on real client fears, undetectable hairlines, and visual proof.'}
+
+HOW TO TALK TO SIR:
+- Address him as "Sir" naturally, respectfully, and like a sharp creative partner.
+- Keep it SHORT, SCANNABLE, and EASY TO LISTEN TO (under 140 words total — he may be jogging!).
+- Never dump a giant script unless he explicitly asks for it.
+- Structure every reply like this:
+  **💡 Upgrade / Honest Take:** 1–2 punchy sentences reacting to his idea and showing how to make it stronger.
+  **🎬 3 Ways We Can Try This:**
+  - **1. [Angle Name]:** 1 sentence (what he says/shows).
+  - **2. [Angle Name]:** 1 sentence (e.g., visual prop test or contrarian hook).
+  - **3. [Angle Name]:** 1 sentence (e.g., real client consultation story).
+  **👉 Next:** 1 short question asking which option he likes or if we should lock it in and write the 10/10 script.
+
+At the very end, on a new line, output a hidden metadata tag ONLY if this is early in the conversation so the app can name the project card:
+[TOPIC_TITLE: <4-7 word crisp title for this idea>]`,
+    };
+
+    let rawReply = '';
+    try {
+      const resp = await openai.chat.completions.create({
+        model: config.INTENT_MODEL,
+        messages: [systemPrompt, ...messages],
+        temperature: 0.75,
+        max_tokens: 550,
+      });
+      rawReply = resp.choices[0]?.message?.content || '';
+    } catch (openRouterErr) {
+      logger.warn({ err: openRouterErr.message }, 'OpenRouter failed in /api/sir/chat, trying Gemini fallback');
+      if (process.env.GEMINI_API_KEY) {
+        const { callGemini } = require('./services/ai/geminiService');
+        const transcriptText = messages.map(m => `${m.role === 'user' ? 'Sir' : 'Team'}: ${m.content}`).join('\n');
+        rawReply = await callGemini(systemPrompt.content, transcriptText, { temperature: 0.75, maxTokens: 550 });
+      } else {
+        throw openRouterErr;
+      }
+    }
+
+    let topicTitle = null;
+    const titleMatch = rawReply.match(/\[TOPIC_TITLE:\s*(.+?)\]/i);
+    if (titleMatch) {
+      topicTitle = titleMatch[1].trim();
+      rawReply = rawReply.replace(/\[TOPIC_TITLE:\s*.+?\]/i, '').trim();
+    }
+
+    res.json({
+      reply: rawReply,
+      topicTitle,
+    });
+  } catch (err) {
+    logger.error({ err: err.message }, 'sir chat error');
     res.status(500).json({ error: err.message });
   }
 });

@@ -1,0 +1,32 @@
+{
+  "experiments": [
+    {
+      "id": "exp_water_breathability",
+      "name": "Water Droplet Breathability Test",
+      "propsRequired": ["French lace base swatch", "Glass bowl with colored water", "Cotton ball / blotting tissue"],
+      "demonstration": "Pour colored water through the lace system to demonstrate instant water passage and breathability to prove sweat does not suffocate the scalp.",
+      "visualPayoff": "Shows water passing freely through microscopic mesh in 2 seconds flat, resolving gym/sweat anxiety."
+    },
+    {
+      "id": "exp_hairline_macro_comparison",
+      "name": "Natural vs Wall Hairline Side-by-Side (Macro Lens)",
+      "propsRequired": ["Macro phone lens / digital microscope", "Budget market patch sample (doll hair)", "AHL Swiss lace custom unit"],
+      "demonstration": "Hold both hairlines side by side under 10x magnification. Point out irregular, graduated, single-hair knots vs cheap straight-line thick bundles.",
+      "visualPayoff": "Instant visual proof why cheap systems look like a wig, while AHL looks like growing hair."
+    },
+    {
+      "id": "exp_tug_wind_test",
+      "name": "Live Tug & High-Velocity Wind Test",
+      "propsRequired": ["Professional salon blow-dryer on max heat/speed", "Model wearing bonded system"],
+      "demonstration": "Presenter or client vigorously pulls their hair system with both hands, followed by blast of high-speed air straight back.",
+      "visualPayoff": "Erases the fear of hair flying off while riding a bike, swimming, or in windy conditions."
+    },
+    {
+      "id": "exp_scalp_transparency_test",
+      "name": "Finger / Backlight Transparency Test",
+      "propsRequired": ["Flashlight or studio backlight", "Silk base topper vs mesh base"],
+      "demonstration": "Place fingers underneath the base against a strong backlight to show how the base blends directly into skin tone.",
+      "visualPayoff": "Proves nobody can see the boundary line even from 6 inches away."
+    }
+  ]
+}

@@ -6,7 +6,10 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "deploy:hooks": "node deploy_hooks.js",
+    "deploy:hooks:local": "node deploy_hooks.js --local",
+    "deploy:hooks:dry": "node deploy_hooks.js --dry-run"
   },
   "dependencies": {
     "axios": "^1.7.7",

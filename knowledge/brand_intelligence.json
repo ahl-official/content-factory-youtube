@@ -1,0 +1,74 @@
+{
+  "brands": {
+    "AHL": {
+      "name": "American Hairline (AHL)",
+      "tagline": "India's Premier Non-Surgical Hair Replacement Clinic",
+      "director": "Vinitt (Sir)",
+      "corePhilosophy": "Credibility over cheap virality. Answer serious customer concerns honestly. No false medical promises.",
+      "targetAudience": {
+        "demographics": "Men 22-45, Norwood Scale 3-7, working professionals, grooms, creators",
+        "psychology": "Terrified of social stigma, scared of painful surgery, exhausted from failed minoxidil/finasteride, worried about fake-looking hairlines",
+        "buyingStage": "MOFU (considering options) and BOFU (ready for immediate transformation)"
+      },
+      "products": [
+        {
+          "name": "French Lace Hair System",
+          "features": "Durable, breathable, invisible bleached knots, ideal for active lifestyles & gym"
+        },
+        {
+          "name": "Swiss Lace Hair System",
+          "features": "Ultra-thin, highest definition undetectable hairline, celebrity standard"
+        },
+        {
+          "name": "Thin-Skin / Poly Base System",
+          "features": "Micro-membrane mimicking scalp skin, seamless perimeter bond"
+        },
+        {
+          "name": "Clip-On Systems",
+          "features": "Removable daily, no shaving of existing hair required, zero adhesive maintenance"
+        }
+      ],
+      "bannedWords": [
+        "Miracle cure",
+        "Revolutionary magic",
+        "100% hair regrowth guaranteed",
+        "Cheap price discounts"
+      ],
+      "approvedPhrases": [
+        "100% natural, undetectable hairline",
+        "Medical-grade breathable base",
+        "Custom density match",
+        "Non-surgical, pain-free transformation in 2 hours"
+      ]
+    },
+    "ALCHEMANE": {
+      "name": "Alchemane Hair Extensions & Toppers",
+      "tagline": "Luxury Hair Solutions & Aesthetic Transformations",
+      "corePhilosophy": "Visual transformations, volume restoration, instant glamour, styling freedom.",
+      "targetAudience": {
+        "demographics": "Women 20-55 with crown thinning, widening parting, alopecia, or desiring instant length & density",
+        "psychology": "Self-conscious about widening partition in selfies, loss of feminine identity, seeking easy daily clip-and-go confidence"
+      },
+      "products": [
+        {
+          "name": "Silk Base Hair Toppers",
+          "features": "Multi-directional parting mimicking real scalp growth, covers crown & partition thinning"
+        },
+        {
+          "name": "Clip-In & Tape-In Extensions",
+          "features": "100% Remy human hair for instant volume, bounce, and length for weddings and events"
+        },
+        {
+          "name": "Full Cranial Prosthetic Wigs",
+          "features": "Medical wigs for medical hair loss/alopecia with gentle scalp-friendly cap construction"
+        }
+      ],
+      "approvedPhrases": [
+        "Seamless scalp parting",
+        "Featherlight daily wear",
+        "Styled, colored, and treated just like your own hair",
+        "Instant volume in 60 seconds"
+      ]
+    }
+  }
+}

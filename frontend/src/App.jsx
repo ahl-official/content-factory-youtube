@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, Fragment } from 'react';
 import YoutubeFactory from './youtube/YoutubeFactory';
 import MetaAdsFactory from './metaads/MetaAdsFactory';
 import AdsScriptFactory from './adsscript/AdsScriptFactory';
+import SirMode from './sir/SirMode';
 
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3000/api');
 
@@ -17,18 +18,18 @@ const STATUS_LABELS = {
 };
 
 const AGENTS_LIST = [
-  { id: 1, key: 'research', name: '1. Research Agent', icon: '🔬', mission: 'Discover high-value content opportunities.', responsibilities: ['Competitor research', 'Audience pain points', 'Frequently asked questions', 'Industry trends', 'IG/YT/Reddit/Quora research', 'Comment analysis', 'Consumer psychology', 'Market gaps'] },
-  { id: 2, key: 'angle_generator', name: '2. Content Angle Generator', icon: '🧭', mission: 'Generate unique angles from a single topic across 19 formats.', responsibilities: ['Create 50–100 content angles', 'Myths, Mistakes, Comparisons, Reactions, Consultations, Celebrity examples, Case studies, Experiments, POVs, Storytelling, FAQs, Objections, Cost breakdowns, Emotional stories, Beginner mistakes, Behind the scenes, Before vs After, Day-in-the-life, Do\'s & Don\'ts'] },
-  { id: 3, key: 'strategist', name: '3. Content Strategist', icon: '🎯', mission: 'Decide what content should be produced.', responsibilities: ['Prioritize content ideas', 'Select highest-impact angle', 'Define target audience', 'Define objective: Views/Shares/Saves/Leads', 'Build content calendar', 'Decide content format'] },
-  { id: 4, key: 'hook_specialist', name: '4. Hook Specialist', icon: '🪝', mission: 'Maximize scroll-stopping power.', responsibilities: ['Generate multiple hooks', 'Pattern interrupts', 'Curiosity gaps', 'Opening visuals', 'First 3-sec optimization', 'Thumbnail opening frame suggestions'] },
-  { id: 5, key: 'script_writer', name: '5. Script Writer', icon: '📝', mission: 'Write high-retention scripts.', responsibilities: ['Reel scripts', 'Storytelling', 'Strong CTA', 'Retention loops', 'Conversational language', 'Multiple script versions'] },
-  { id: 6, key: 'creative_director', name: '6. Creative Director', icon: '🎬', mission: 'Plan visual execution.', responsibilities: ['Shot list', 'Camera angles', 'B-roll ideas', 'Props', 'Lighting suggestions', 'Expressions', 'Transitions', 'On-screen text', 'Music suggestions', 'Visual storytelling'] },
-  { id: 7, key: 'thumbnail_strategist', name: '7. Thumbnail Strategist', icon: '🖼️', mission: 'Maximize click-through rate (CTR).', responsibilities: ['Thumbnail psychology', 'Thumbnail concept', 'Thumbnail copy', 'Emotion to trigger', 'Best frame selection', 'A/B testing concepts', 'CTR optimization'] },
-  { id: 8, key: 'thumbnail_designer', name: '8. Thumbnail Designer', icon: '🎨', mission: 'Create the final thumbnail specifications.', responsibilities: ['Execute approved concept', 'Typography', 'Layout', 'Cut-outs', 'Background cleanup', 'Color correction', 'Branding consistency', 'Export-ready files'] },
-  { id: 9, key: 'video_editor', name: '9. Video Editor Agent', icon: '✂️', mission: 'Maximize viewer retention.', responsibilities: ['Edit pacing', 'Remove dead moments', 'Graphics', 'Captions', 'Sound effects', 'Zooms', 'Motion graphics', 'Retention improvements', 'Platform optimization'] },
-  { id: 10, key: 'brand_consistency', name: '10. Brand Consistency', icon: '🛡️', mission: 'Ensure every reel strengthens the brand.', responsibilities: ['Brand voice', 'Messaging consistency', 'Premium positioning', 'Educational tone', 'Claims verification', 'CTA consistency', 'Brand guideline compliance'] },
-  { id: 11, key: 'quality_control', name: '11. Quality Control (QC)', icon: '✅', mission: 'Critique every reel before publishing.', responsibilities: ['Review hook', 'Review script', 'Review visuals', 'Review thumbnail', 'Review edit', 'Identify weak sections', 'Identify drop-off risks', 'Improve clarity', 'Check factual accuracy', 'Score overall quality'] },
-  { id: 12, key: 'analytics', name: '12. Analytics Agent', icon: '📊', mission: 'Continuously improve content performance.', responsibilities: ['Analyze views', 'Hook retention', 'Average watch time', 'Shares', 'Saves', 'Comments', 'Leads generated', 'CTR', 'Identify winning patterns', 'Recommend future improvements'] }
+  { id: 1, key: 'content_strategist', name: '1. Content Strategist', icon: '🎯', mission: 'Decide what videos to create and define strategic objectives.', responsibilities: ['Prioritize video ideas', 'Select core angle & format', 'Define target audience', 'Balance credibility vs virality', 'Brand alignment (AHL vs Alchemane)'] },
+  { id: 2, key: 'hook_specialist', name: '2. Hook Specialist', icon: '🪝', mission: 'Generate three genuinely different creative hooks (Verbal, Visual, Contrarian).', responsibilities: ['3 distinct approaches (never variations of 1 sentence)', 'Spoken words, 0-3s visual, text-on-screen, props, why it works, continuation', 'Ensure lead-in to same core video'] },
+  { id: 3, key: 'storytelling_retention_specialist', name: '3. Storytelling & Retention', icon: '⏳', mission: 'Structure the video narrative and maintain relentless momentum.', responsibilities: ['Structure narrative arc after hook', 'Eliminate dead drop-off zones', 'Build open loops & tension', 'Engineer the payoff moment', 'Non-pushy CTA'] },
+  { id: 4, key: 'prop_specialist', name: '4. Prop Specialist', icon: '📦', mission: 'Suggest physical props, experiments, and tangible demonstrations.', responsibilities: ['Recommend physical objects to make hair concepts tangible', 'Live experiments (water test, breathability, pull test)', 'Swatches & base samples', 'Setup instructions for shoot team'] },
+  { id: 5, key: 'visual_storytelling_specialist', name: '5. Visual Storytelling', icon: '👁️', mission: 'Make concept visually interesting (Demonstration > Explanation).', responsibilities: ['Demonstrate instead of verbal explaining', 'Side-by-side comparisons & macro close-ups', 'Gradual reveals & experiment arcs', 'Sound-off comprehension (100% clear on mute)'] },
+  { id: 6, key: 'scriptwriter', name: '6. Scriptwriter', icon: '📝', mission: 'Write natural, authoritative dialogue that syncs with visuals.', responsibilities: ['Conversational Hinglish/English tone', 'Hemingway Rule (no medical jargon)', 'Staccato 5-7 word sentences', 'Synced with visual plan'] },
+  { id: 7, key: 'shooting_director', name: '7. Shooting Director', icon: '🎬', mission: 'Create the shot-by-shot filming plan for the production crew.', responsibilities: ['Shot list (Wide, Medium, Macro Close-Up)', 'Camera angles, movement & lens choice', 'Lighting & set atmosphere', 'On-set filming sequence'] },
+  { id: 8, key: 'performance_coach', name: '8. Performance Coach', icon: '🎙️', mission: 'Coach presenter delivery, voice cadence, energy, and body language.', responsibilities: ['Vocal cadence, pitch & strategic pauses', 'Eye contact & conviction cues', 'Hand gestures & holding props at chest level', 'Prevent stiffness & robotic delivery'] },
+  { id: 9, key: 'editing_specialist', name: '9. Editing Specialist', icon: '✂️', mission: 'Plan cuts, pacing, kinetic captions, sound design, and retention hacks.', responsibilities: ['Pacing blueprint (cuts every 2-3s)', 'Kinetic caption styling & 9:16 safe zones', 'Sound design (SFX whooshes, risers, drops)', 'Seamless loop transition'] },
+  { id: 10, key: 'consultation_specialist', name: '10. Consultation Miner', icon: '🏥', mission: 'Extract viral video opportunities from 200+ raw consultation recordings.', responsibilities: ['Mine patient fears, objections & raw questions', 'Identify surprising emotional moments', 'Exact timestamps for starting hooks', 'Additional pick-up shots needed'] },
+  { id: 11, key: 'blogger_specialist', name: '11. Blogger Specialist', icon: '🤝', mission: 'Develop creator collaboration concepts suited to individual creators.', responsibilities: ['Channel context (creator account vs brand account)', 'Natural talking points (no rigid scripts)', '3 creator-tailored opening hooks', 'Demonstrations & brand messages'] },
+  { id: 12, key: 'creative_critic', name: '12. Brutally Honest Critic', icon: '🧐', mission: 'Challenge weak ideas, reject generic concepts, and recommend concrete fixes.', responsibilities: ['10 critical reality-check questions', 'Reject generic listicles & talking heads', 'Decision: [APPROVED] or [REVISION REQUIRED]', 'Actionable fixes to turn 6/10 to 10/10'] }
 ];
 
 // Topic ids must be unique across every browser, because saves match sheet rows
@@ -155,7 +156,14 @@ function seedAdsScriptAudiences(existingAudiences) {
    MAIN APP
 ═══════════════════════════════════════════════ */
 function App() {
-  const [engineMode, setEngineMode] = useState('reels');
+  const [engineMode, setEngineMode] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('mode') === 'sir' ? 'sir' : 'reels';
+    } catch {
+      return 'reels';
+    }
+  });
   const [view, setView] = useState('board');
   const [isLoadingDB, setIsLoadingDB] = useState(true);
   const [dbLoadSuccess, setDbLoadSuccess] = useState(false);
@@ -404,6 +412,54 @@ function App() {
     );
   }
 
+  const handleSirSyncTopic = ({ topicId, title, chatHistory, sirFeedback, newScript, status }) => {
+    if (topicId) {
+      setTopics(prev => prev.map(t => {
+        if (t.id !== topicId) return t;
+        const nextVersions = newScript
+          ? [...(t.scriptVersions || []), { version: (t.scriptVersions?.length || 0) + 1, script: newScript, note: 'Generated in Sir Mode', timestamp: new Date().toISOString() }]
+          : t.scriptVersions;
+        return {
+          ...t,
+          title: title || t.title,
+          chatHistory: chatHistory || t.chatHistory,
+          sirFeedback: sirFeedback !== undefined ? sirFeedback : t.sirFeedback,
+          scriptVersions: nextVersions,
+          status: status || t.status,
+        };
+      }));
+      return topicId;
+    }
+
+    const newTopic = createTopic(title || 'Sir Idea', activeAudienceId, activeBrandVoiceId);
+    newTopic.chatHistory = chatHistory || [];
+    newTopic.sirFeedback = sirFeedback || '';
+    newTopic.status = status || 'sir_responded';
+    if (newScript) {
+      newTopic.scriptVersions = [{ version: 1, script: newScript, note: 'Generated in Sir Mode', timestamp: new Date().toISOString() }];
+    }
+    setTopics(prev => [...prev, newTopic]);
+    return newTopic.id;
+  };
+
+  if (engineMode === 'sir') {
+    const activeBV = brandVoices.find(b => b.id === activeBrandVoiceId) || brandVoices[0];
+    const activeAud = targetAudiences.find(a => a.id === activeAudienceId) || null;
+    return (
+      <div className="app-container" style={{ paddingTop: '1rem' }}>
+        <SirMode
+          apiUrl={API_URL}
+          topics={topics}
+          onSyncTopic={handleSirSyncTopic}
+          sirStyleGuide={sirStyleGuide}
+          activeBrandVoice={activeBV}
+          activeAudience={activeAud}
+          onExitSirMode={() => setEngineMode('reels')}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="app-container">
       <header className="header" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -411,7 +467,8 @@ function App() {
           <h1 className="title">Viral Script Engine</h1>
           <p className="subtitle">American Hairline · Multi-Topic Pipeline</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', padding: '0.3rem', borderRadius: '12px' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', padding: '0.3rem', borderRadius: '12px', flexWrap: 'wrap' }}>
+          <button className="btn btn-secondary" style={{ padding: '0.5rem 1rem', background: 'linear-gradient(135deg, rgba(99,102,241,0.25), rgba(139,92,246,0.25))', borderColor: 'rgba(139,92,246,0.5)' }} onClick={() => setEngineMode('sir')}>🎙️ Sir Mode</button>
           <button className={`btn ${engineMode === 'reels' ? '' : 'btn-secondary'}`} style={{ padding: '0.5rem 1rem' }} onClick={() => setEngineMode('reels')}>🎬 Reel Engine</button>
           <button className={`btn ${engineMode === 'youtube' ? '' : 'btn-secondary'}`} style={{ padding: '0.5rem 1rem' }} onClick={() => setEngineMode('youtube')}>📺 YouTube Engine</button>
           <button className={`btn ${engineMode === 'adsscript' ? '' : 'btn-secondary'}`} style={{ padding: '0.5rem 1rem' }} onClick={() => setEngineMode('adsscript')}>📢 Ads Script Writer</button>
@@ -794,13 +851,14 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [briefCopied, setBriefCopied] = useState(false);
   const [scriptCopied, setScriptCopied] = useState(false);
-  const [detailTab, setDetailTab] = useState('chat');
+  const [detailTab, setDetailTab] = useState('content_strategist');
   const [revisionFeedback, setRevisionFeedback] = useState('');
   const [isTranscribingRevision, setIsTranscribingRevision] = useState(false);
   const [viewingVersion, setViewingVersion] = useState(null); // null = latest
   const [activeAgentIndex, setActiveAgentIndex] = useState(0); // 0 to 11
   const [isRunningAgent, setIsRunningAgent] = useState(false);
   const [isRunningPipeline, setIsRunningPipeline] = useState(false);
+  const [isGeneratingDossier, setIsGeneratingDossier] = useState(false);
   const [customHookText, setCustomHookText] = useState('');
   const [hookFeedback, setHookFeedback] = useState('');
   const chatEndRef = useRef(null);
@@ -823,14 +881,24 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
       let inputDataToPass = prevOutput || topic.suggestedAngles?.join('\n') || '';
       const agentId = AGENTS_LIST.find(a => a.key === agentKey)?.id;
 
-      // Post-production agents (Agent 6-12) need the full script and prior outputs, not just the single previous step
-      if (agentId && agentId >= 6) {
-        inputDataToPass = `[Script Writer]:\n${topic.agentOutputs?.script_writer || ''}\n\n`;
-        if (agentId >= 7) inputDataToPass += `[Creative Director]:\n${topic.agentOutputs?.creative_director || ''}\n\n`;
-        if (agentId >= 9) inputDataToPass += `[Thumbnail Designer]:\n${topic.agentOutputs?.thumbnail_designer || ''}\n\n`;
-        if (agentId >= 10) inputDataToPass += `[Video Editor]:\n${topic.agentOutputs?.video_editor || ''}\n\n`;
-        if (agentId >= 11) inputDataToPass += `[Brand Consistency]:\n${topic.agentOutputs?.brand_consistency || ''}\n\n`;
-        if (agentId >= 12) inputDataToPass += `[Quality Control]:\n${topic.agentOutputs?.quality_control || ''}\n\n`;
+      if (agentKey === 'scriptwriter' || agentKey === 'script_writer') {
+        const h = topic.agentOutputs?.hook_specialist || '';
+        const p = topic.agentOutputs?.prop_specialist || '';
+        const v = topic.agentOutputs?.visual_storytelling_specialist || '';
+        const s = topic.agentOutputs?.storytelling_retention_specialist || '';
+        const sf = topic.sirFeedback ? `\n\n[Sir's Revision Feedback & Opinion]:\n${topic.sirFeedback}` : '';
+        inputDataToPass = `[Hook Specialist (3 Approaches)]:\n${h}\n\n[Storytelling & Retention Arc]:\n${s}\n\n[Prop Specialist (Demonstrations)]:\n${p}\n\n[Visual Storytelling Plan]:\n${v}${sf}`;
+      } else if (agentId && agentId >= 7) {
+        const sw = topic.agentOutputs?.scriptwriter || topic.agentOutputs?.script_writer || '';
+        const h = topic.agentOutputs?.hook_specialist || '';
+        const p = topic.agentOutputs?.prop_specialist || '';
+        const sf = topic.sirFeedback ? `\n\n[Sir's Approved Notes & Direction]:\n${topic.sirFeedback}` : '';
+        inputDataToPass = `[Approved Script]:\n${sw}\n\n[Hooks & Visual Plan]:\n${h}\n\n${p}${sf}\n\n`;
+        if (agentId >= 8) inputDataToPass += `[Shooting Director]:\n${topic.agentOutputs?.shooting_director || ''}\n\n`;
+        if (agentId >= 9) inputDataToPass += `[Performance Coach]:\n${topic.agentOutputs?.performance_coach || ''}\n\n`;
+        if (agentId >= 10) inputDataToPass += `[Editing Specialist]:\n${topic.agentOutputs?.editing_specialist || ''}\n\n`;
+        if (agentId >= 11) inputDataToPass += `[Consultation Miner]:\n${topic.agentOutputs?.consultation_specialist || ''}\n\n`;
+        if (agentId >= 12) inputDataToPass += `[Blogger Specialist]:\n${topic.agentOutputs?.blogger_specialist || ''}\n\n`;
       }
 
       const res = await fetch(`${API_URL}/agents/run`, {
@@ -901,6 +969,39 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
       setError(`Pipeline execution failed: ${e.message}`);
     } finally {
       setIsRunningPipeline(false);
+    }
+  };
+
+  const generateDossier = async () => {
+    setIsGeneratingDossier(true);
+    setError('');
+    try {
+      const audienceRef = targetAudiences.find(a => a.id === topic.targetAudienceId);
+      const targetAudience = audienceRef ? audienceRef.notes : null;
+      const brandRef = brandVoices.find(b => b.id === topic.brandVoiceId);
+      const brandVoice = brandRef ? { name: brandRef.name, tone: brandRef.tone, rules: brandRef.rules } : null;
+
+      const res = await fetch(`${API_URL}/agents/dossier`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: topic.title,
+          brandVoice,
+          targetAudience,
+          sirStyleGuide,
+          consultationNotes: topic.sirFeedback || '',
+          creatorProfile: ''
+        })
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Error ${res.status}`);
+      const data = await res.json();
+      if (data.dossier) {
+        updateTopic(topic.id, { dossier: data.dossier });
+      }
+    } catch (e) {
+      setError(`Dossier generation failed: ${e.message}`);
+    } finally {
+      setIsGeneratingDossier(false);
     }
   };
 
@@ -1200,592 +1301,388 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
         </span>
       </div>
 
-      {/* Sub-tabs */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--panel-border)', paddingBottom: '1rem', flexWrap: 'wrap' }}>
+      {/* Sub-tabs matching previous UI layout */}
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--panel-border)', paddingBottom: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
         {[
-          { key: 'chat', label: '💬 1. Discuss & Angle' },
-          { key: 'sirs_opinion', label: "🎙️ 2. Sir's Opinion" },
-          { key: 'script', label: `📝 3. Script${versionCount > 0 ? ` (v${versionCount})` : ''}` },
-          { key: 'hooks', label: '🪝 4. Hooks' },
-          { key: 'thumbnail', label: '🖼️ 5. Thumbnail & Title' },
-          { key: 'production', label: '🎬 6. Shot List & Edit' },
-          { key: 'qc_audit', label: '🛡️ 7. QC & Brand Score' },
-          { key: 'analytics', label: '📊 8. Analytics' },
-          { key: 'agents', label: '🤖 12-Agent Inspector' },
-        ].map(tab => (
-          <button key={tab.key} className={`btn ${detailTab !== tab.key ? 'btn-secondary' : ''}`}
-            onClick={() => setDetailTab(tab.key)} style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
-            {tab.label}
-          </button>
-        ))}
+          { key: 'content_strategist', label: '🎯 1. Strategist' },
+          { key: 'hook_specialist', label: '🪝 2. Hooks' },
+          { key: 'storytelling_retention_specialist', label: '⏳ 3. Retention' },
+          { key: 'prop_specialist', label: '📦 4. Props' },
+          { key: 'visual_storytelling_specialist', label: '👁️ 5. Visual Story' },
+          { key: 'scriptwriter', label: '📝 6. Script' },
+          { key: 'sirs_opinion', label: `🎙️ Sir's Opinion ${topic.status === 'ready_to_shoot' ? '✅' : (topic.sirFeedback || '').trim() ? '✓' : ''}`, isSir: true },
+          { key: 'shooting_director', label: '🎬 7. Shooting' },
+          { key: 'performance_coach', label: '🎙️ 8. Coach' },
+          { key: 'editing_specialist', label: '✂️ 9. Editor' },
+          { key: 'consultation_specialist', label: '🏥 10. Consult' },
+          { key: 'blogger_specialist', label: '🤝 11. Blogger' },
+          { key: 'creative_critic', label: '🧐 12. Critic' },
+          { key: 'agents', label: '🤖 12-Agent Inspector', isInspector: true },
+        ].map(tab => {
+          const hasOutput = topic.agentOutputs && topic.agentOutputs[tab.key];
+          const isActive = detailTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              className={`btn ${!isActive ? 'btn-secondary' : ''}`}
+              onClick={() => setDetailTab(tab.key)}
+              style={{
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.82rem',
+                fontWeight: isActive ? 700 : 500,
+                background: tab.isInspector
+                  ? (isActive ? 'linear-gradient(135deg, #8b5cf6, #6366f1)' : 'rgba(139,92,246,0.18)')
+                  : tab.isSir
+                  ? (isActive ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'rgba(245,158,11,0.15)')
+                  : undefined,
+                borderColor: tab.isInspector ? '#8b5cf6' : tab.isSir ? '#f59e0b' : undefined,
+                color: tab.isInspector ? '#fff' : tab.isSir ? (isActive ? '#fff' : '#fbbf24') : undefined,
+                position: 'relative'
+              }}>
+              {tab.label}
+              {hasOutput && <span style={{ marginLeft: '0.35rem', fontSize: '0.7rem' }}>✅</span>}
+            </button>
+          );
+        })}
       </div>
 
-      {/* ── CHAT TAB ── */}
-      {detailTab === 'chat' && (
-        <>
-          <div className="chat-box">
-            {topic.chatHistory.length === 0 && (
-              <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
-                <p style={{ marginBottom: '1rem', color: '#a5b4fc', fontWeight: 600 }}>✨ AI Suggested Angles for "{topic.title}"</p>
+      {/* ── INDIVIDUAL AGENT TABS (1 to 12) ── */}
+      {(() => {
+        const currentAgent = AGENTS_LIST.find(a => a.key === detailTab);
+        if (!currentAgent) return null;
+        const output = topic.agentOutputs ? (topic.agentOutputs[currentAgent.key] || (currentAgent.key === 'scriptwriter' ? topic.agentOutputs?.script_writer : '')) : '';
+        const currentIdx = AGENTS_LIST.findIndex(a => a.key === currentAgent.key);
+        const nextAgent = currentIdx < AGENTS_LIST.length - 1 ? AGENTS_LIST[currentIdx + 1] : null;
 
-                {isGenerating && (!topic.suggestedAngles || topic.suggestedAngles.length === 0) ? (
-                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', color: 'var(--text-muted)' }}>
-                    <div className="loader" /> Brainstorming 5 tailored angles...
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    {(topic.suggestedAngles || []).map((angle, idx) => (
-                      <div key={idx} style={{ padding: '0.8rem 1rem', background: 'rgba(99,102,241,0.08)', borderRadius: '8px', border: '1px solid rgba(99,102,241,0.2)', cursor: 'pointer', transition: 'all 0.2s' }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(99,102,241,0.15)'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'rgba(99,102,241,0.08)'}
-                        onClick={() => {
-                          updateTopic(topic.id, {
-                            chatHistory: [
-                              { role: 'assistant', content: `Great! Topic selected:\n\n"${topic.title}"\n\nHow do you want to approach this? What angle, hook, or story are you thinking?` },
-                              { role: 'user', content: `Let's use this angle:\n\n${angle}` },
-                              { role: 'assistant', content: 'Excellent choice! I have noted the angle. If this looks good, copy the brief and send it to Sir for his opinion.' }
-                            ]
-                          });
-                        }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
-                          <span style={{ fontSize: '0.9rem', lineHeight: 1.5 }}>{angle}</span>
-                          <span style={{ color: '#818cf8', fontSize: '0.8rem', whiteSpace: 'nowrap', fontWeight: 600 }}>Use Angle →</span>
-                        </div>
-                      </div>
-                    ))}
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Or skip these and type your own custom angle below:</p>
-                  </div>
-                )}
-              </div>
-            )}
-            {topic.chatHistory.map((msg, i) => (
-              <div key={i} className={`chat-message ${msg.role === 'user' ? 'chat-user' : 'chat-ai'}`} style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</div>
-            ))}
-            {isChatting && <div className="chat-message chat-ai"><div className="loader" /></div>}
-            <div ref={chatEndRef} />
-          </div>
-          <form onSubmit={handleChat} style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-            <input type="text" className="input-field" placeholder={topic.chatHistory.length === 0 ? "Type your own custom angle here..." : "Refine the angle, or paste Sir's text feedback..."} value={chatInput} onChange={e => setChatInput(e.target.value)} disabled={isChatting} />
-            <button type="submit" className="btn" disabled={isChatting || !chatInput.trim()}>Send</button>
-          </form>
-          <div style={{ marginTop: '1.5rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <button className="btn btn-secondary" onClick={copyBrief} disabled={topic.chatHistory.length === 0}>{briefCopied ? '✓ Copied for Sir!' : '📋 Copy Brief for Sir'}</button>
-            <button className="btn btn-secondary" onClick={() => setDetailTab('sirs_opinion')}>Add Sir's Opinion →</button>
-          </div>
-        </>
-      )}
-
-      {/* ── SIR'S OPINION TAB ── */}
-      {detailTab === 'sirs_opinion' && (
-        <>
-          <label className="dropzone" style={{ display: 'block', cursor: 'pointer', marginBottom: '1.5rem' }}>
-            <input type="file" accept="audio/*" style={{ display: 'none' }} onChange={e => handleAudioUpload(e, false)} disabled={isTranscribing} />
-            {isTranscribing ? (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-                <div className="loader" /><span>Transcribing with Whisper AI…</span>
-              </div>
-            ) : (
-              <div><p style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🎙️</p><h3 style={{ marginBottom: '0.5rem' }}>Upload Sir's Voice Note</h3><p style={{ color: 'var(--text-muted)' }}>MP3, OGG, M4A, WAV, WEBM · Click to upload</p></div>
-            )}
-          </label>
-          <h4 style={{ marginBottom: '0.5rem' }}>Sir's Feedback (type or paste directly):</h4>
-          <textarea className="input-field" style={{ minHeight: '120px', resize: 'vertical' }}
-            value={topic.sirFeedback || ''}
-            onChange={e => updateTopic(topic.id, { sirFeedback: e.target.value, status: (e.target.value || '').trim() ? 'sir_responded' : topic.status })}
-            placeholder="Paste Sir's text reply, or upload the audio above to auto-transcribe…" />
-          <div style={{ marginTop: '1.5rem' }}>
-            {formatSelector}
-            {brandSelector}
-            {thumbnailSelector}
-            {editingSelector}
-            {targetAudiences.length > 0 && audienceSelector}
-            <button className="btn" onClick={generateScript} disabled={isGenerating || !(topic.sirFeedback || '').trim()}>
-              {isGenerating ? <><div className="loader" style={{ width: 18, height: 18, borderWidth: 2 }} /> Generating…</> : '✨ Generate Script'}
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* ── SCRIPT TAB ── */}
-      {detailTab === 'script' && (
-        <>
-          {versionCount === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-              <p style={{ fontSize: '2rem', marginBottom: '1rem' }}>📝</p>
-              <p className="subtitle" style={{ marginBottom: '1.5rem' }}>
-                {topic.sirFeedback ? "Sir's opinion is in! Generate the script." : "Add Sir's opinion first, then generate the script."}
-              </p>
-              {topic.sirFeedback && (
-                <>
-                  <div style={{ textAlign: 'left', maxWidth: '340px', margin: '0 auto 1rem auto' }}>
-                    {audienceSelector}
-                    {brandSelector}
-                    {thumbnailSelector}
-                    {editingSelector}
-                    {formatSelector}
-                  </div>
-                  <button className="btn" onClick={generateScript} disabled={isGenerating}>
-                    {isGenerating ? <><div className="loader" style={{ width: 18, height: 18, borderWidth: 2 }} /> Generating…</> : '✨ Generate Script'}
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              {/* Version navigator */}
-              {versionCount > 1 && (
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap' }}>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Version:</span>
-                  {topic.scriptVersions.map((v, idx) => (
-                    <button key={idx}
-                      className={`btn ${(viewingVersion === null ? versionCount - 1 : viewingVersion) !== idx ? 'btn-secondary' : ''}`}
-                      onClick={() => setViewingVersion(idx === versionCount - 1 ? null : idx)}
-                      style={{ padding: '0.3rem 0.75rem', fontSize: '0.8rem' }}>
-                      v{v.version}{idx === versionCount - 1 ? ' (latest)' : ''}
-                    </button>
-                  ))}
+        return (
+          <div style={{ marginTop: '0.5rem' }}>
+            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '1rem' }}>
+                <div>
+                  <h3 style={{ fontSize: '1.3rem', margin: '0 0 0.4rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span>{currentAgent.icon}</span> {currentAgent.name}
+                  </h3>
+                  <p style={{ color: '#a5b4fc', margin: 0, fontWeight: 500, fontSize: '0.95rem' }}>
+                    🎯 Mission: {currentAgent.mission}
+                  </p>
                 </div>
-              )}
-
-              {/* Script display */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h4>Script — Version {displayVersion}</h4>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button className="btn btn-secondary" style={{ padding: '0.4rem 0.9rem', fontSize: '0.85rem' }}
-                    onClick={() => { navigator.clipboard.writeText(displayScript || ''); setScriptCopied(true); setTimeout(() => setScriptCopied(false), 2000); }}>
-                    {scriptCopied ? '✓ Copied!' : '📋 Copy'}
+                  <button className="btn" onClick={() => runSingleAgent(currentAgent.key)} disabled={isRunningAgent || isRunningPipeline}
+                    style={{ padding: '0.5rem 1.25rem', fontSize: '0.9rem' }}>
+                    {isRunningAgent ? <><div className="loader" style={{ width: 16, height: 16, borderWidth: 2 }} /> Running Agent...</> : `▶️ Run ${currentAgent.name.split('. ')[1]}`}
                   </button>
-                  {viewingVersion === null && (
-                    <>
-                      <button className="btn" style={{ background: '#10b981', padding: '0.4rem 0.9rem', fontSize: '0.85rem' }}
-                        onClick={generateHooks} disabled={isGenerating}>
-                        {isGenerating ? 'Generating Hooks...' : '✨ Reel Hooks'}
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) 2fr', gap: '1.5rem' }}>
+                {/* Responsibilities list */}
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    📋 Responsibilities
+                  </h4>
+                  <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#e2e8f0', fontSize: '0.85rem', lineHeight: 1.7 }}>
+                    {currentAgent.responsibilities.map((r, idx) => (
+                      <li key={idx}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Agent Output Box */}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <h4 style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      📄 Agent Output & Handoff Data
+                    </h4>
+                    {output && (
+                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        <button className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.75rem' }}
+                          onClick={() => {
+                            navigator.clipboard.writeText(output);
+                            alert(`${currentAgent.name} output copied to clipboard!`);
+                          }}>
+                          📋 Copy
+                        </button>
+                        <span style={{ color: '#22c55e', fontSize: '0.8rem' }}>✨ Ready for Handoff</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {output ? (
+                    <div style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '8px', padding: '1.25rem', maxHeight: '500px', overflowY: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#f8fafc' }}>
+                      {output}
+                    </div>
+                  ) : (
+                    <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px dashed var(--panel-border)', borderRadius: '8px', padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                      <p style={{ fontSize: '2rem', margin: '0 0 0.5rem 0' }}>{currentAgent.icon}</p>
+                      <p style={{ margin: 0 }}>This agent hasn't run on this topic yet.</p>
+                      <p style={{ fontSize: '0.8rem', marginTop: '0.5rem', color: '#888' }}>Click the "▶️ Run {currentAgent.name.split('. ')[1]}" button above to execute!</p>
+                    </div>
+                  )}
+
+                  {/* Navigation Callouts */}
+                  {currentAgent.id === 6 && (
+                    <div style={{ marginTop: '1.25rem', padding: '1rem 1.25rem', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                      <div>
+                        <h4 style={{ margin: 0, color: '#fbbf24', fontSize: '0.95rem' }}>
+                          🎙️ Next Step: Sir's Creative Review & Approval Gate
+                        </h4>
+                        <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.82rem', color: '#fde68a' }}>
+                          Send this script to Sir for voice/text feedback before camera filming.
+                        </p>
+                      </div>
+                      <button className="btn" style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', border: 'none', fontWeight: 600, fontSize: '0.85rem', padding: '0.5rem 1rem' }}
+                        onClick={() => setDetailTab('sirs_opinion')}>
+                        Open Sir's Opinion Tab →
                       </button>
-                      <button className="btn" style={{ background: '#8b5cf6', padding: '0.4rem 0.9rem', fontSize: '0.85rem' }}
-                        onClick={generateConsultationHooks} disabled={isGenerating}>
-                        {isGenerating ? 'Generating Docu-Hooks...' : '🎥 Consultation Hooks'}
+                    </div>
+                  )}
+
+                  {nextAgent && currentAgent.id !== 6 && (
+                    <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end' }}>
+                      <button className="btn btn-secondary" style={{ fontSize: '0.85rem', padding: '0.4rem 0.9rem' }}
+                        onClick={() => setDetailTab(nextAgent.key)}>
+                        Proceed to {nextAgent.name} →
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
               </div>
-              <div className="script-output" style={{ marginBottom: '2rem' }}>{displayScript}</div>
-
-              {/* ── REVISION SECTION ── always visible when script exists */}
-              <div style={{
-                background: 'rgba(245,158,11,0.05)',
-                border: '1px solid rgba(245,158,11,0.25)',
-                borderRadius: '16px',
-                padding: '1.5rem',
-              }}>
-                <h3 style={{ marginBottom: '0.5rem', color: '#fbbf24' }}>
-                  🔄 Sir's Revision Feedback
-                </h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-                  If Sir doesn't like this version, add his feedback here and generate a new version. You can do this as many times as needed.
-                  {versionCount > 1 && <span style={{ color: '#fbbf24' }}> ({versionCount} versions so far)</span>}
-                </p>
-
-                {/* Upload audio for revision */}
-                <label style={{
-                  display: 'flex', alignItems: 'center', gap: '0.75rem',
-                  background: 'rgba(255,255,255,0.04)', border: '1px dashed rgba(245,158,11,0.4)',
-                  borderRadius: '10px', padding: '0.75rem 1rem', cursor: 'pointer',
-                  marginBottom: '1rem', fontSize: '0.9rem',
-                }}>
-                  <input type="file" accept="audio/*" style={{ display: 'none' }} onChange={e => handleAudioUpload(e, true)} disabled={isTranscribingRevision} />
-                  {isTranscribingRevision ? <><div className="loader" style={{ width: 18, height: 18, borderWidth: 2 }} /> Transcribing…</> : <><span>🎙️</span> Upload Sir's voice note about this script (auto-transcribes)</>}
-                </label>
-
-                <textarea
-                  className="input-field"
-                  style={{ minHeight: '100px', resize: 'vertical', marginBottom: '1rem', borderColor: revisionFeedback.trim() ? 'rgba(245,158,11,0.5)' : undefined }}
-                  value={revisionFeedback}
-                  onChange={e => setRevisionFeedback(e.target.value)}
-                  placeholder="Paste Sir's feedback about the script, or upload his audio above… e.g. 'Make the hook more aggressive, change the CTA to comment-based'"
-                />
-
-                <button className="btn" onClick={reviseScript} disabled={isRevising || !revisionFeedback.trim()}
-                  style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245,158,11,0.4)' }}>
-                  {isRevising
-                    ? <><div className="loader" style={{ width: 18, height: 18, borderWidth: 2 }} /> Generating v{versionCount + 1}…</>
-                    : `🔄 Generate v${versionCount + 1}`}
-                </button>
-              </div>
-            </>
-          )}
-        </>
-      )}
-
-      {/* ── HOOKS TAB ── */}
-      {detailTab === 'hooks' && (
-        <>
-          {(!topic.hooks || topic.hooks.length === 0) ? (
-            <div style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-              <p style={{ fontSize: '2rem', marginBottom: '1rem' }}>🪝</p>
-              <p className="subtitle" style={{ marginBottom: '1.5rem' }}>
-                Hooks haven't been generated yet. Approve a script first!
-              </p>
-              {versionCount > 0 && (
-                <button className="btn" onClick={generateHooks} disabled={isGenerating}>
-                  {isGenerating ? <><div className="loader" style={{ width: 18, height: 18, borderWidth: 2 }} /> Generating…</> : '✨ Generate Hooks Now'}
-                </button>
-              )}
             </div>
-          ) : (
-            <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
-              <p style={{ marginBottom: '1rem', color: '#f472b6', fontWeight: 600 }}>✨ AI Suggested Hooks (Powered by Hook Library)</p>
-              {topic.selectedHook ? (
-                <div style={{ padding: '1.5rem', background: 'rgba(16,185,129,0.1)', borderRadius: '12px', border: '1px solid rgba(16,185,129,0.3)', color: '#a7f3d0' }}>
-                  <h4 style={{ marginBottom: '0.5rem', color: '#34d399' }}>Final Approved Hook</h4>
-                  <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{topic.selectedHook}</p>
-                  <button className="btn btn-secondary" style={{ marginTop: '1rem', fontSize: '0.8rem', padding: '0.4rem 0.8rem' }} onClick={() => updateTopic(topic.id, { selectedHook: null, status: 'script_approved' })}>
-                    Undo Selection
-                  </button>
+          </div>
+        );
+      })()}
 
-                  <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(16,185,129,0.3)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-                      <div>
-                        <h4 style={{ margin: 0, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          🖼️ Step 5: Automated Thumbnail & Production Handoff (Agents 6–12)
-                        </h4>
-                        <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: '#a7f3d0' }}>
-                          Hands off your approved script & hook to Thumbnail Designer, Creative Director, Video Editor & QC Audit.
-                        </p>
-                      </div>
-                      <button className="btn" style={{ background: 'linear-gradient(135deg, #8b5cf6, #10b981)', border: 'none', padding: '0.5rem 1.2rem', fontSize: '0.85rem' }}
-                        onClick={() => { setDetailTab('thumbnail'); runSequentialPipeline(6, 12); }}>
-                        ⚡ Approve Hook & Go to Thumbnail / Production Pack →
-                      </button>
-                    </div>
-                  </div>
+      {/* ── SIR'S OPINION TAB (KEPT FOR APPROVAL & FEEDBACK AFTER STEP 6) ── */}
+      {detailTab === 'sirs_opinion' && (
+        <div style={{ marginTop: '0.5rem' }}>
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(139,92,246,0.12))',
+            border: '1px solid rgba(245,158,11,0.35)',
+            borderRadius: '12px',
+            padding: '1.25rem 1.5rem',
+            marginBottom: '1.5rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+                <span style={{
+                  background: 'rgba(245,158,11,0.25)',
+                  color: '#fbbf24',
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: '20px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.5px'
+                }}>
+                  APPROVAL GATEWAY · STEP 6 → STEP 7
+                </span>
+                {topic.status === 'ready_to_shoot' && (
+                  <span style={{ background: 'rgba(16,185,129,0.25)', color: '#34d399', padding: '0.2rem 0.6rem', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 700 }}>
+                    ✅ APPROVED FOR SHOOTING
+                  </span>
+                )}
+              </div>
+              <h3 style={{ margin: 0, color: '#fff', fontSize: '1.2rem' }}>
+                🎙️ Sir's Opinion, Feedback & Approval
+              </h3>
+              <p style={{ margin: '0.35rem 0 0 0', color: '#e2e8f0', fontSize: '0.88rem', lineHeight: 1.5 }}>
+                Review and approve the creative work from Steps 1–6 (Hooks, Props & Script) before the filming crew executes camera angles and coaching.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button className="btn"
+                style={{
+                  background: topic.status === 'ready_to_shoot'
+                    ? 'rgba(16,185,129,0.2)'
+                    : 'linear-gradient(135deg, #10b981, #059669)',
+                  border: topic.status === 'ready_to_shoot' ? '1px solid #10b981' : 'none',
+                  color: '#fff',
+                  fontWeight: 600,
+                  padding: '0.6rem 1.2rem',
+                  fontSize: '0.9rem'
+                }}
+                onClick={() => {
+                  updateTopic(topic.id, { status: 'ready_to_shoot' });
+                  setDetailTab('shooting_director');
+                }}>
+                {topic.status === 'ready_to_shoot' ? '✓ Approved (Go to Step 7: Shooting)' : '✅ Approve & Proceed to Step 7 (Shoot) →'}
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Review Dossier of Steps 1-6 */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+            <div style={{ background: 'rgba(244,114,182,0.06)', border: '1px solid rgba(244,114,182,0.25)', borderRadius: '10px', padding: '1rem' }}>
+              <h4 style={{ margin: '0 0 0.5rem 0', color: '#f472b6', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem' }}>
+                <span>🪝</span> Step 2: 3 Mandatory Distinct Hooks
+              </h4>
+              <div style={{ maxHeight: '180px', overflowY: 'auto', fontSize: '0.83rem', color: '#cbd5e1', lineHeight: 1.5, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                {topic.agentOutputs?.hook_specialist || 'Hooks not yet generated in Step 2.'}
+              </div>
+            </div>
+
+            <div style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: '10px', padding: '1rem' }}>
+              <h4 style={{ margin: '0 0 0.5rem 0', color: '#93c5fd', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem' }}>
+                <span>📦</span> Steps 4 & 5: Prop Demo & Visual Plan
+              </h4>
+              <div style={{ maxHeight: '180px', overflowY: 'auto', fontSize: '0.83rem', color: '#cbd5e1', lineHeight: 1.5, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                {topic.agentOutputs?.prop_specialist || topic.agentOutputs?.visual_storytelling_specialist || 'Visual & prop plan not yet generated in Step 4/5.'}
+              </div>
+            </div>
+
+            <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '10px', padding: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <h4 style={{ margin: 0, color: '#34d399', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem' }}>
+                  <span>📝</span> Step 6: Full Spoken Dialogue
+                </h4>
+                {(topic.agentOutputs?.scriptwriter || topic.agentOutputs?.script_writer) && (
+                  <button className="btn btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}
+                    onClick={() => {
+                      navigator.clipboard.writeText(topic.agentOutputs?.scriptwriter || topic.agentOutputs?.script_writer);
+                      alert('Script copied to clipboard for Sir!');
+                    }}>
+                    📋 Copy
+                  </button>
+                )}
+              </div>
+              <div style={{ maxHeight: '180px', overflowY: 'auto', fontSize: '0.83rem', color: '#cbd5e1', lineHeight: 1.5, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                {topic.agentOutputs?.scriptwriter || topic.agentOutputs?.script_writer || 'Script not yet generated in Step 6.'}
+              </div>
+            </div>
+          </div>
+
+          {/* Voice Note & Text Feedback Section */}
+          <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+            <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.1rem', color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span>🎙️</span> Record / Upload Sir's Voice Note or Feedback
+            </h3>
+
+            <label className="dropzone" style={{ display: 'block', cursor: 'pointer', marginBottom: '1.25rem', padding: '1.5rem' }}>
+              <input type="file" accept="audio/*" style={{ display: 'none' }} onChange={e => handleAudioUpload(e, false)} disabled={isTranscribing} />
+              {isTranscribing ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+                  <div className="loader" />
+                  <span style={{ color: '#a5b4fc', fontSize: '0.9rem' }}>Transcribing with Whisper AI (Hindi / English)…</span>
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {topic.hooks.map((hook, idx) => (
-                    <div key={idx} style={{ padding: '1rem', background: 'rgba(244,114,182,0.08)', borderRadius: '8px', border: '1px solid rgba(244,114,182,0.2)', cursor: 'pointer', transition: 'all 0.2s' }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(244,114,182,0.15)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(244,114,182,0.08)'}
-                      onClick={() => updateTopic(topic.id, { selectedHook: hook, status: 'hooks_ready' })}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
-                        <span style={{ fontSize: '0.95rem', lineHeight: 1.5 }}>{hook}</span>
-                        <span style={{ color: '#f472b6', fontSize: '0.85rem', whiteSpace: 'nowrap', fontWeight: 600 }}>Approve This Hook →</span>
-                      </div>
-                    </div>
-                  ))}
-                  <div style={{ marginTop: '1.5rem', display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(300px, 1fr)', gap: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1.5rem' }}>
-                    {/* Option A: Suggestion / Feedback for AI */}
-                    <div style={{ background: 'rgba(139,92,246,0.1)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(139,92,246,0.3)' }}>
-                      <h4 style={{ margin: '0 0 0.5rem 0', color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem' }}>
-                        <span>🔄 Give Sir's Suggestion / Feedback to AI</span>
-                      </h4>
-                      <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.8rem', color: '#a5b4fc' }}>
-                        Didn't like these hooks? Tell AI what to change (e.g. "Make it punchier, mention glue, ask a question").
-                      </p>
-                      <textarea className="form-control" rows="2" placeholder="Sir's suggestion for new hooks..."
-                        value={hookFeedback} onChange={e => setHookFeedback(e.target.value)}
-                        style={{ marginBottom: '0.75rem', fontSize: '0.85rem' }} />
-                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <button className="btn btn-secondary" style={{ flex: 1, fontSize: '0.8rem', padding: '0.4rem 0.8rem' }} onClick={() => generateHooks()} disabled={isGenerating}>
-                          {isGenerating ? 'Regenerating...' : '✨ Revise Reel Hooks'}
-                        </button>
-                        <button className="btn btn-secondary" style={{ flex: 1, borderColor: '#8b5cf6', color: '#ddd6fe', fontSize: '0.8rem', padding: '0.4rem 0.8rem' }} onClick={() => generateConsultationHooks()} disabled={isGenerating}>
-                          {isGenerating ? 'Regenerating Docu-Hooks...' : '🎥 Revise Docu-Hooks'}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Option B: Type Your Own Custom Hook */}
-                    <div style={{ background: 'rgba(16,185,129,0.08)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(16,185,129,0.3)' }}>
-                      <h4 style={{ margin: '0 0 0.5rem 0', color: '#a7f3d0', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem' }}>
-                        <span>✍️ Type Your Own Custom Hook (Manual Override)</span>
-                      </h4>
-                      <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.8rem', color: '#6ee7b7' }}>
-                        Have an exact wording in mind? Type your custom hook below to bypass AI and lock it in directly.
-                      </p>
-                      <textarea className="form-control" rows="2" placeholder="Type your custom hook words here..."
-                        value={customHookText} onChange={e => setCustomHookText(e.target.value)}
-                        style={{ marginBottom: '0.75rem', fontSize: '0.85rem' }} />
-                      <button className="btn" style={{ width: '100%', background: 'linear-gradient(135deg, #10b981, #059669)', fontSize: '0.85rem', padding: '0.5rem' }}
-                        disabled={!customHookText.trim()}
-                        onClick={() => {
-                          updateTopic(topic.id, { selectedHook: `[Custom Hook] ${customHookText.trim()}`, status: 'hooks_ready' });
-                          setCustomHookText('');
-                        }}>
-                        ✓ Save & Approve My Custom Hook →
-                      </button>
-                    </div>
-                  </div>
+                <div style={{ textAlign: 'center' }}>
+                  <p style={{ fontSize: '2.2rem', margin: '0 0 0.5rem 0' }}>🎙️</p>
+                  <h4 style={{ margin: '0 0 0.25rem 0' }}>Drop Sir's Voice Note Here</h4>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>MP3, M4A, WAV, WEBM · Automatically transcribed into text</p>
                 </div>
               )}
-            </div>
-          )}
-        </>
-      )}
+            </label>
 
-      {/* ── 5. THUMBNAIL & TITLE TAB (AGENTS 7 & 8) ── */}
-      {detailTab === 'thumbnail' && (
-        <div style={{ padding: '1.25rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '1rem' }}>
-            <div>
-              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fff' }}>
-                🖼️ Step 5: CTR Thumbnail & Title Studio (Agents 7 & 8)
-              </h3>
-              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: '#a5b4fc' }}>
-                Agent 7 formulates the psychological click-through concept; Agent 8 generates the visual Midjourney/DALL-E prompt.
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button className="btn btn-secondary" disabled={isRunningAgent}
-                onClick={() => { runSingleAgent('thumbnail_strategist'); runSingleAgent('thumbnail_designer'); }}>
-                {isRunningAgent ? 'Generating...' : '✨ Generate Thumbnail & Title Specs'}
+            <h4 style={{ marginBottom: '0.5rem', fontSize: '0.95rem' }}>Sir's Direct Feedback & Instructions:</h4>
+            <textarea
+              className="input-field"
+              style={{ minHeight: '120px', resize: 'vertical', fontSize: '0.9rem', marginBottom: '1rem' }}
+              value={topic.sirFeedback || ''}
+              onChange={e => updateTopic(topic.id, { sirFeedback: e.target.value, status: (e.target.value || '').trim() ? 'sir_responded' : topic.status })}
+              placeholder="Paste Sir's text feedback or notes here (e.g., 'Make Hook 2 more punchy, show the lace tear experiment first, change the CTA to comment-based')..."
+            />
+
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <button className="btn"
+                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', border: 'none', padding: '0.6rem 1.25rem', fontWeight: 600, fontSize: '0.88rem' }}
+                onClick={() => {
+                  runSingleAgent('scriptwriter');
+                  setDetailTab('scriptwriter');
+                }}
+                disabled={isRunningAgent || !(topic.sirFeedback || '').trim()}>
+                {isRunningAgent ? 'Updating Script...' : "🔄 Rerun Scriptwriter with Sir's Feedback"}
               </button>
-              <button className="btn" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
-                onClick={() => setDetailTab('production')}>
-                ✓ Approve Thumbnail & Go to Shot List →
+
+              <button className="btn"
+                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', padding: '0.6rem 1.25rem', fontWeight: 600, fontSize: '0.88rem' }}
+                onClick={() => {
+                  updateTopic(topic.id, { status: 'ready_to_shoot' });
+                  setDetailTab('shooting_director');
+                }}>
+                ✅ Sir Approves! Unlock Step 7 (Shooting Director) →
               </button>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(300px, 1fr)', gap: '1.5rem' }}>
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(139,92,246,0.3)' }}>
-              <h4 style={{ margin: '0 0 0.75rem 0', color: '#c4b5fd', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>🎯 Agent 7: Thumbnail Strategist Report</span>
-              </h4>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#e2e8f0', margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                {topic.agentOutputs?.thumbnail_strategist || 'Click "Generate Thumbnail Specs" to run Agent 7 on your approved script.'}
-              </pre>
-            </div>
-
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(34,197,94,0.3)' }}>
-              <h4 style={{ margin: '0 0 0.75rem 0', color: '#86efac', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>🎨 Agent 8: AI Visual Designer Prompt</span>
-              </h4>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#e2e8f0', margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                {topic.agentOutputs?.thumbnail_designer || 'Click "Generate Thumbnail Specs" to run Agent 8 for Midjourney/DALL-E prompts.'}
-              </pre>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── 6. SHOT LIST & EDIT TAB (AGENTS 6 & 9) ── */}
-      {detailTab === 'production' && (
-        <div style={{ padding: '1.25rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '1rem' }}>
-            <div>
-              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fff' }}>
-                🎬 Step 6: Production Blueprint & Video Editing Rules (Agents 6 & 9)
-              </h3>
-              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: '#a5b4fc' }}>
-                Agent 6 builds the Director's Shot List & lighting notes; Agent 9 sets jump-cut pacing, zooms, and caption styles.
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button className="btn btn-secondary" disabled={isRunningAgent}
-                onClick={() => { runSingleAgent('creative_director'); runSingleAgent('video_editor'); }}>
-                {isRunningAgent ? 'Generating...' : '✨ Generate Shot List & Edit Guide'}
-              </button>
-              <button className="btn" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
-                onClick={() => setDetailTab('qc_audit')}>
-                ✓ Approve Shot List & Go to QC Audit →
-              </button>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(300px, 1fr)', gap: '1.5rem' }}>
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(244,114,182,0.3)' }}>
-              <h4 style={{ margin: '0 0 0.75rem 0', color: '#fbcfe8', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>📷 Agent 6: Creative Director Shot List</span>
-              </h4>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#e2e8f0', margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                {topic.agentOutputs?.creative_director || 'Click "Generate Shot List" to run Agent 6 for B-roll and lighting cues.'}
-              </pre>
-            </div>
-
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(59,130,246,0.3)' }}>
-              <h4 style={{ margin: '0 0 0.75rem 0', color: '#bfdbfe', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>✂️ Agent 9: Video Editor Timeline Rules</span>
-              </h4>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#e2e8f0', margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                {topic.agentOutputs?.video_editor || 'Click "Generate Shot List" to run Agent 9 for zoom frequency and captions.'}
-              </pre>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 7. QC & BRAND SCORE TAB (AGENTS 10 & 11) ── */}
-      {detailTab === 'qc_audit' && (
-        <div style={{ padding: '1.25rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '1rem' }}>
-            <div>
-              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fff' }}>
-                🛡️ Step 7: Brand Compliance & 10/10 Quality Control Audit (Agents 10 & 11)
-              </h3>
-              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: '#a5b4fc' }}>
-                Agent 10 audits medical claims & brand voice; Agent 11 scores retention probability and flags drop-off risks.
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button className="btn btn-secondary" disabled={isRunningAgent}
-                onClick={() => { runSingleAgent('brand_consistency'); runSingleAgent('quality_control'); }}>
-                {isRunningAgent ? 'Auditing...' : '✨ Run Final QC & Brand Audit'}
-              </button>
-              <button className="btn" style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}
-                onClick={() => { updateTopic(topic.id, { status: 'ready_to_shoot' }); setDetailTab('analytics'); }}>
-                🏆 Mark Reel as 100% Production Ready! →
-              </button>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(300px, 1fr)', gap: '1.5rem' }}>
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(245,158,11,0.3)' }}>
-              <h4 style={{ margin: '0 0 0.75rem 0', color: '#fde68a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>🛡️ Agent 10: Brand Consistency Compliance</span>
-              </h4>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#e2e8f0', margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                {topic.agentOutputs?.brand_consistency || 'Click "Run Final QC" to check brand voice and clinical positioning.'}
-              </pre>
-            </div>
-
-            <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.25rem', borderRadius: '10px', border: '1px solid rgba(16,185,129,0.3)' }}>
-              <h4 style={{ margin: '0 0 0.75rem 0', color: '#a7f3d0', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>✅ Agent 11: 10/10 Quality Score & Drop-off Check</span>
-              </h4>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#e2e8f0', margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                {topic.agentOutputs?.quality_control || 'Click "Run Final QC" to score retention probability out of 10.'}
-              </pre>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 8. ANALYTICS PREDICTOR TAB (AGENT 12) ── */}
-      {detailTab === 'analytics' && (
-        <div style={{ padding: '1.25rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--panel-border)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '1rem' }}>
-            <div>
-              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fff' }}>
-                📊 Step 8: Performance Predictor & Growth Strategy (Agent 12)
-              </h3>
-              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: '#a5b4fc' }}>
-                Agent 12 analyzes your final production pack to predict views, engagement hooks, and next-topic spinoffs.
-              </p>
-            </div>
-            <button className="btn btn-secondary" disabled={isRunningAgent}
-              onClick={() => runSingleAgent('analytics')}>
-              {isRunningAgent ? 'Analyzing...' : '✨ Run Performance Predictor'}
-            </button>
-          </div>
-
-          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '10px', border: '1px solid rgba(139,92,246,0.3)' }}>
-            <h4 style={{ margin: '0 0 0.75rem 0', color: '#ddd6fe' }}>📈 Agent 12: Growth & Viral Loop Predictions</h4>
-            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#e2e8f0', margin: 0, maxHeight: '450px', overflowY: 'auto' }}>
-              {topic.agentOutputs?.analytics || 'Click "Run Performance Predictor" to forecast reach and audience comments.'}
-            </pre>
-          </div>
-        </div>
-      )}
-
-      {/* ── 12-AGENT STUDIO TAB ── */}
+      {/* ── PREVIOUS 12-AGENT INSPECTOR TAB (BUTTON SITUATED IN THE LAST) ── */}
       {detailTab === 'agents' && (
         <div style={{ marginTop: '0.5rem' }}>
           <div style={{ background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <h3 style={{ margin: 0, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.1rem' }}>
-                ⚡ End-to-End Short-Form Content System (12 Specialized Agents)
+                ⚡ End-to-End Automated Pipeline (12 Specialized Agents)
               </h3>
               <p style={{ margin: '0.25rem 0 0 0', color: '#ddd6fe', fontSize: '0.85rem' }}>
-                Each agent has a single responsibility and feeds its output directly to the next agent in the chain.
+                Click below to automate all 12 agents sequentially in one continuous pipeline.
               </p>
             </div>
-            <button className="btn" style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', border: 'none', padding: '0.6rem 1.25rem', fontWeight: 600, fontSize: '0.9rem' }}
-              onClick={() => runSequentialPipeline(1, 6)} disabled={isRunningPipeline || isRunningAgent}>
-              {isRunningPipeline ? <><div className="loader" style={{ width: 16, height: 16, borderWidth: 2 }} /> Running Automated Chain (1→6)...</> : '⚡ Run Automated Handoff Pipeline (1→6)'}
-            </button>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <button className="btn" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', padding: '0.6rem 1.25rem', fontWeight: 600, fontSize: '0.85rem' }}
+                onClick={generateDossier} disabled={isGeneratingDossier || isRunningPipeline || isRunningAgent}>
+                {isGeneratingDossier ? <><div className="loader" style={{ width: 14, height: 14, borderWidth: 2 }} /> Generating Dossier...</> : '📋 Generate 12-Deliverables Dossier'}
+              </button>
+              <button className="btn" style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', border: 'none', padding: '0.6rem 1.25rem', fontWeight: 600, fontSize: '0.85rem' }}
+                onClick={() => runSequentialPipeline(1, 12)} disabled={isRunningPipeline || isRunningAgent || isGeneratingDossier}>
+                {isRunningPipeline ? <><div className="loader" style={{ width: 14, height: 14, borderWidth: 2 }} /> Running 12 Agents (1→12)...</> : '⚡ Run All 12 Agents (1→12)'}
+              </button>
+            </div>
           </div>
 
-          {/* Horizontal Agent Chain Navigator */}
-          <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--panel-border)' }}>
-            {AGENTS_LIST.map((ag, idx) => {
+          {/* Quick Grid of all 12 Agents */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+            {AGENTS_LIST.map((ag) => {
               const hasOutput = topic.agentOutputs && topic.agentOutputs[ag.key];
-              const isActive = activeAgentIndex === idx;
               return (
-                <button key={ag.key} onClick={() => setActiveAgentIndex(idx)}
+                <div key={ag.key}
+                  onClick={() => setDetailTab(ag.key)}
                   style={{
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '110px', padding: '0.6rem 0.5rem',
-                    background: isActive ? 'rgba(139,92,246,0.25)' : hasOutput ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${isActive ? '#8b5cf6' : hasOutput ? '#22c55e' : 'var(--panel-border)'}`,
-                    borderRadius: '10px', cursor: 'pointer', transition: 'all 0.2s', position: 'relative'
+                    background: hasOutput ? 'rgba(34,197,94,0.06)' : 'rgba(255,255,255,0.02)',
+                    border: `1px solid ${hasOutput ? 'rgba(34,197,94,0.3)' : 'var(--panel-border)'}`,
+                    borderRadius: '10px',
+                    padding: '1rem',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
                   }}>
-                  <span style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>{ag.icon}</span>
-                  <span style={{ fontSize: '0.75rem', fontWeight: isActive ? 700 : 500, color: isActive ? '#fff' : 'var(--text-muted)', textAlign: 'center', lineHeight: 1.2 }}>
-                    {ag.name.split('. ')[1]}
-                  </span>
-                  {hasOutput && <span style={{ position: 'absolute', top: 4, right: 6, fontSize: '0.7rem' }}>✅</span>}
-                  <span style={{ fontSize: '0.65rem', color: '#a5b4fc', marginTop: '0.2rem' }}>Step {ag.id}</span>
-                </button>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                    <span style={{ fontSize: '1.3rem' }}>{ag.icon}</span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: hasOutput ? '#34d399' : 'var(--text-muted)' }}>
+                      {hasOutput ? '✅ Generated' : '⏳ Pending'}
+                    </span>
+                  </div>
+                  <h4 style={{ margin: '0 0 0.3rem 0', fontSize: '0.9rem', color: '#fff' }}>{ag.name}</h4>
+                  <p style={{ margin: 0, fontSize: '0.75rem', color: '#94a3b8', lineHeight: 1.4 }}>{ag.mission}</p>
+                </div>
               );
             })}
           </div>
 
-          {/* Active Agent Inspector Card */}
-          {(() => {
-            const ag = AGENTS_LIST[activeAgentIndex];
-            const output = topic.agentOutputs ? topic.agentOutputs[ag.key] : '';
-            return (
-              <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.5rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '1rem' }}>
-                  <div>
-                    <h3 style={{ fontSize: '1.3rem', margin: '0 0 0.4rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span>{ag.icon}</span> {ag.name}
-                    </h3>
-                    <p style={{ color: '#a5b4fc', margin: 0, fontWeight: 500, fontSize: '0.95rem' }}>
-                      🎯 Mission: {ag.mission}
-                    </p>
-                  </div>
-                  <button className="btn" onClick={() => runSingleAgent(ag.key)} disabled={isRunningAgent || isRunningPipeline}
-                    style={{ padding: '0.5rem 1.25rem', fontSize: '0.9rem' }}>
-                    {isRunningAgent ? <><div className="loader" style={{ width: 16, height: 16, borderWidth: 2 }} /> Running Agent...</> : `▶️ Run ${ag.name.split('. ')[1]}`}
-                  </button>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) 2fr', gap: '1.5rem' }}>
-                  {/* Responsibilities list */}
-                  <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      📋 Responsibilities
-                    </h4>
-                    <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#e2e8f0', fontSize: '0.85rem', lineHeight: 1.7 }}>
-                      {ag.responsibilities.map((r, idx) => (
-                        <li key={idx}>{r}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Agent Output Box */}
-                  <div>
-                    <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>📄 Agent Report & Handoff Data</span>
-                      {output && <span style={{ color: '#22c55e', textTransform: 'none' }}>✨ Ready for Handoff to Step {ag.id < 12 ? ag.id + 1 : 12}</span>}
-                    </h4>
-                    {output ? (
-                      <div style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '8px', padding: '1.25rem', maxHeight: '500px', overflowY: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#f8fafc' }}>
-                        {output}
-                      </div>
-                    ) : (
-                      <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px dashed var(--panel-border)', borderRadius: '8px', padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                        <p style={{ fontSize: '2rem', margin: '0 0 0.5rem 0' }}>{ag.icon}</p>
-                        <p style={{ margin: 0 }}>This agent hasn't run on this topic yet.</p>
-                        <p style={{ fontSize: '0.8rem', marginTop: '0.5rem', color: '#888' }}>Click the "▶️ Run" button above or start the automated pipeline chain!</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
+          {/* 12-Deliverables Dossier Preview */}
+          {topic.dossier && (
+            <div style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                <h4 style={{ margin: 0, color: '#34d399', fontSize: '1rem' }}>
+                  📋 Master 12-Deliverables Production Package
+                </h4>
+                <button className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                  onClick={() => {
+                    navigator.clipboard.writeText(topic.dossier);
+                    alert('12-Deliverables Dossier copied to clipboard!');
+                  }}>
+                  Copy Dossier 📋
+                </button>
               </div>
-            );
-          })()}
+              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', color: '#f1f5f9', fontSize: '0.88rem', maxHeight: '400px', overflowY: 'auto', background: 'rgba(0,0,0,0.3)', padding: '1rem', borderRadius: '8px', lineHeight: 1.5 }}>
+                {topic.dossier}
+              </pre>
+            </div>
+          )}
         </div>
       )}
     </div>
