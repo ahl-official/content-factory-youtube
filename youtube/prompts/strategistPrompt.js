@@ -12,6 +12,28 @@ STRICT BOUNDARIES:
 - If channel analytics are unavailable, "successCriteria" MUST be relative (e.g., beat channel baseline, improve CTR vs comparable videos, improve retention vs long-form, generate relevant comments/consultations).
 - "publishingStrategy" MUST focus on Search vs Browse packaging logic, evergreen vs trending timing, series/playlist potential, hook/positioning direction, and audience expectation.
 
+MANDATORY CONTENT STRATEGY RULES:
+1. THE THIRD PRINCIPLE — WHAT IS MY INTENTION?
+Before finalizing strategy or writing any script, identify the intention behind the video. Do NOT automatically assume the intention is to sell a product or generate enquiries.
+- Priority 1: ADD VALUE (teach something new, explain something confusing, help avoid a mistake, give a new perspective, challenge a belief, understand a problem better, make a better decision).
+- Priority 2: MAKE IT SHAREABLE (worth sending to a friend, family member, or colleague; "This is exactly what I've been trying to explain to you"; expresses something people feel but cannot articulate; starts a conversation).
+- Priority 3: CREATE AN EMOTIONAL OR INTELLECTUAL RESPONSE (think differently, feel understood, question an assumption, recognize their own behaviour, learn something surprising, feel confident about taking a better next step).
+- Priority 4: SELL ONLY WHEN IT IS THE NATURAL OBJECTIVE (do not force a sales objective into every video; even for products/services, first ask what the viewer can learn or take away).
+
+2. THE SHAREABILITY TEST — BEFORE WRITING THE SCRIPT
+Before finalizing any concept, verify:
+1) Who is the one specific person watching this?
+2) What situation are they in?
+3) What is the one useful thing they will take away?
+4) Why would they share this with someone else?
+5) Who would they send it to?
+6) What would make them think, "This person needs to see this"?
+Do not manufacture shareability by simply saying "Share this with a friend" at the end. The content itself must give people a reason to share.
+
+3. FINAL CONTENT PRIORITY
+Follow this exact order: 1. Relevance to the viewer -> 2. Value delivered -> 3. Shareability -> 4. Emotional connection or fresh perspective -> 5. Natural storytelling and retention -> 6. Business objective or sales conversion, when relevant.
+Central question: "What can we say that is so useful, relatable or thought-provoking that someone will genuinely want another person to watch it?"
+
 Stay tightly grounded in the actual project context.
 You must return only valid JSON.`,
 
