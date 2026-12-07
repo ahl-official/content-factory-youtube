@@ -29,6 +29,7 @@ function getKnowledgeContext({ topic = '', brandName = 'American Hairline (AHL)'
   const propsData = readKnowledgeFile('props_and_experiments.json');
   const consultData = readKnowledgeFile('consultation_insights.json');
   const ytData = readKnowledgeFile('youtube_knowledge.json');
+  const shafakData = readKnowledgeFile('shafak_strategist_brain.json');
 
   let contextParts = [];
 
@@ -37,6 +38,80 @@ function getKnowledgeContext({ topic = '', brandName = 'American Hairline (AHL)'
   const selectedBrand = isAlchemane ? brandData?.brands?.ALCHEMANE : brandData?.brands?.AHL;
   if (selectedBrand) {
     contextParts.push(`[BRAND PROFILE: ${selectedBrand.name}]\nPhilosophy: ${selectedBrand.corePhilosophy}\nApproved phrases: ${selectedBrand.approvedPhrases?.join(', ')}`);
+  }
+
+  // 1b. SHAFAK Content Strategist Brain (Targeted per agentKey + strict brand separation)
+  if (shafakData) {
+    const shafakBrand = isAlchemane ? shafakData.brandSeparation?.alchemane : shafakData.brandSeparation?.americanHairline;
+    const shafakParts = [];
+
+    if (!agentKey || agentKey === 'content_strategist') {
+      shafakParts.push(
+        `Core Mandate: ${shafakData.identityAndCollaboration?.coreMandate}\n` +
+        `3 Connected Layers: (1) ${shafakData.threeConnectedLayers?.layer1_ideaAndOneLiner} (2) ${shafakData.threeConnectedLayers?.layer2_execution} (3) ${shafakData.threeConnectedLayers?.layer3_retention}\n` +
+        `Audience Psychology: ${shafakData.audiencePsychology?.strangerTest} ${shafakData.audiencePsychology?.detachCreatorEgo}\n` +
+        `Brand Separation (${isAlchemane ? 'Alchemane' : 'American Hairline'}): ${shafakData.brandSeparation?.rule}\n` +
+        `Repeatable Formats: ${shafakBrand?.repeatableFormats?.join(', ')}\n` +
+        `STEPPS Shareability: ${shafakData.shareabilityAndObjectives?.steppsLens?.join(' | ')}`
+      );
+    }
+
+    if (agentKey === 'hook_specialist') {
+      shafakParts.push(
+        `Hook Principle: ${shafakData.hooksAndPackaging?.principle}\n` +
+        `7 Hook Families: ${shafakData.hooksAndPackaging?.hookFamilies?.join(', ')}\n` +
+        `Alignment: ${shafakData.hooksAndPackaging?.alignmentRule}\n` +
+        `Multi-Option Rule: ${shafakData.hooksAndPackaging?.multiOptionRule}`
+      );
+    }
+
+    if (agentKey === 'storytelling_retention_specialist') {
+      shafakParts.push(
+        `Story Arc: ${shafakData.storyArchitectureAndRetention?.flexibleArc}\n` +
+        `Through-Line & Duration: ${shafakData.storyArchitectureAndRetention?.singleThroughLine} ${shafakData.storyArchitectureAndRetention?.durationRule}\n` +
+        `Retention Mechanics: ${shafakData.storyArchitectureAndRetention?.retentionMechanics?.join(' ')}`
+      );
+    }
+
+    if (['prop_specialist', 'visual_storytelling_specialist', 'shooting_director'].includes(agentKey)) {
+      shafakParts.push(
+        `3-Camera Consultation Coverage: ${shafakData.creativeDirectionAndProps?.threeCameraConsultationSetup}\n` +
+        `Transformation Flow: ${shafakData.creativeDirectionAndProps?.transformationFlow}\n` +
+        `Props Rule: ${shafakData.creativeDirectionAndProps?.propsRule}`
+      );
+    }
+
+    if (agentKey === 'consultation_specialist') {
+      shafakParts.push(
+        `Consultation Mining: ${shafakData.consultationMining?.principle}\n` +
+        `16 Search Lenses: ${shafakData.consultationMining?.sixteenMiningLenses?.join(', ')}\n` +
+        `Integrity Rules: ${shafakData.consultationMining?.integrityRules?.join(' ')}`
+      );
+    }
+
+    if (agentKey === 'scriptwriter') {
+      shafakParts.push(
+        `Scriptwriting Rules: ${shafakData.scriptwritingAndEditing?.scriptwritingRules?.join(' ')}\n` +
+        `Stranger Test: ${shafakData.audiencePsychology?.strangerTest}`
+      );
+    }
+
+    if (agentKey === 'editing_specialist') {
+      shafakParts.push(
+        `Retention Editing Rules: ${shafakData.scriptwritingAndEditing?.retentionEditingRules?.join(' ')}`
+      );
+    }
+
+    if (agentKey === 'creative_critic') {
+      shafakParts.push(
+        `Quality Control Checklist: ${shafakData.qualityControlChecklist?.join(' ')}\n` +
+        `Connected Chain: ${shafakData.identityAndCollaboration?.connectedChain}`
+      );
+    }
+
+    if (shafakParts.length > 0) {
+      contextParts.push(`[SHAFAK CONTENT STRATEGIST BRAIN v${shafakData.meta?.version || '2.0'}]\n${shafakParts.join('\n')}`);
+    }
   }
 
   // 2. Prop & Experiment Context (for Prop, Visual Storytelling & Shooting Director)
