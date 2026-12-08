@@ -3,6 +3,7 @@ import YoutubeFactory from './youtube/YoutubeFactory';
 import MetaAdsFactory from './metaads/MetaAdsFactory';
 import AdsScriptFactory from './adsscript/AdsScriptFactory';
 import SirMode from './sir/SirMode';
+import ViralScriptBankView from './viralbank/ViralScriptBankView';
 
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3000/api');
 
@@ -65,7 +66,7 @@ const sameId = (a, b) => a !== null && a !== undefined && b !== null && b !== un
 // Reel DB sync: the app keeps a snapshot of what the sheet holds and sends only
 // the difference to /api/db/patch. Sending everything no longer fits in
 // Vercel's 4.5 MB request limit.
-const DB_ARRAY_KEYS = ['topics', 'creatorReferences', 'targetAudiences', 'hookLibrary', 'brandVoices', 'thumbnailStyles', 'editingStyles', 'videoFormats'];
+const DB_ARRAY_KEYS = ['topics', 'creatorReferences', 'targetAudiences', 'hookLibrary', 'brandVoices', 'thumbnailStyles', 'editingStyles', 'videoFormats', 'viralScripts'];
 const DB_SETTING_KEYS = ['sirStyleGuide', 'activeCreatorId', 'activeAudienceId', 'activeBrandVoiceId', 'activeThumbnailStyleId', 'activeEditingStyleId'];
 
 function snapshotDb(db) {
@@ -183,6 +184,7 @@ function App() {
   const [creatorReferences, setCreatorReferences] = useState([]);
   const [targetAudiences, setTargetAudiences] = useState([]);
   const [hookLibrary, setHookLibrary] = useState([]);
+  const [viralScripts, setViralScripts] = useState([]);
   const [brandVoices, setBrandVoices] = useState([]);
   const [thumbnailStyles, setThumbnailStyles] = useState([]);
   const [editingStyles, setEditingStyles] = useState([]);
@@ -240,6 +242,7 @@ function App() {
         if (data.creatorReferences) setCreatorReferences(data.creatorReferences);
         setTargetAudiences(seedAdsScriptAudiences(data.targetAudiences || []));
         if (data.hookLibrary) setHookLibrary(data.hookLibrary);
+        if (data.viralScripts) setViralScripts(data.viralScripts);
 
         if (data.brandVoices && data.brandVoices.length > 0) {
           setBrandVoices(data.brandVoices);
@@ -328,6 +331,7 @@ function App() {
       thumbnailStyles,
       editingStyles,
       videoFormats,
+      viralScripts,
       activeCreatorId,
       activeAudienceId,
       activeBrandVoiceId,
@@ -338,7 +342,7 @@ function App() {
     const saveTimeout = setTimeout(queueDbSave, 1500); // Debounce to prevent race condition row-duplication on G-Sheets
 
     return () => clearTimeout(saveTimeout);
-  }, [topics, sirStyleGuide, creatorReferences, targetAudiences, hookLibrary, brandVoices, thumbnailStyles, editingStyles, videoFormats, activeCreatorId, activeAudienceId, activeBrandVoiceId, activeThumbnailStyleId, activeEditingStyleId, isLoadingDB]);
+  }, [topics, sirStyleGuide, creatorReferences, targetAudiences, hookLibrary, brandVoices, thumbnailStyles, editingStyles, videoFormats, viralScripts, activeCreatorId, activeAudienceId, activeBrandVoiceId, activeThumbnailStyleId, activeEditingStyleId, isLoadingDB]);
 
   // Called every time Sir gives feedback on anything
   const learnFromFeedback = async ({ sirFeedback, scriptBefore, topic }) => {
@@ -511,6 +515,9 @@ function App() {
             <button className={`btn ${view === 'hooks' ? '' : 'btn-secondary'}`} onClick={() => setView('hooks')}>
               🪝 Hook Library
             </button>
+            <button className={`btn ${view === 'viralbank' ? '' : 'btn-secondary'}`} onClick={() => setView('viralbank')}>
+              📚 Viral Script Bank {viralScripts.length > 0 && `(${viralScripts.length})`}
+            </button>
             <button className={`btn ${view === 'strategist' ? '' : 'btn-secondary'}`} onClick={() => setView('strategist')}>
               🎯 Content Strategist
             </button>
@@ -559,6 +566,7 @@ function App() {
           {view === 'editing' && <EditingStylesView editingStyles={editingStyles} setEditingStyles={setEditingStyles} activeEditingStyleId={activeEditingStyleId} setActiveEditingStyleId={setActiveEditingStyleId} />}
           {view === 'formats' && <VideoFormatsView videoFormats={videoFormats} setVideoFormats={setVideoFormats} />}
           {view === 'hooks' && <HookLibraryView hookLibrary={hookLibrary} setHookLibrary={setHookLibrary} />}
+          {view === 'viralbank' && <ViralScriptBankView viralScripts={viralScripts} setViralScripts={setViralScripts} />}
           {view === 'strategist' && <ContentStrategistView setError={setError} />}
           {view === 'topic' && currentTopic && <TopicDetail topic={currentTopic} updateTopic={updateTopic} onBack={() => setView('board')} setError={setError} sirStyleGuide={sirStyleGuide} learnFromFeedback={learnFromFeedback} creatorReferences={creatorReferences} targetAudiences={targetAudiences} brandVoices={brandVoices} thumbnailStyles={thumbnailStyles} editingStyles={editingStyles} hookLibrary={hookLibrary} videoFormats={videoFormats} activeCreatorId={activeCreatorId} activeAudienceId={activeAudienceId} />}
         </>
