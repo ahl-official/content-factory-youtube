@@ -117,8 +117,7 @@ function getKnowledgeContext({ topic = '', brandName = 'American Hairline (AHL)'
 
   // 1c. Dynamic User-Added Step Knowledge (from Web App)
   if (agentKey) {
-    const customStepData = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
-    const stepItems = Array.isArray(customStepData[agentKey]) ? customStepData[agentKey] : [];
+    const stepItems = getCustomStepKnowledge(agentKey);
     if (stepItems.length > 0) {
       const formatted = stepItems
         .map(item => `• ${item.title ? `${item.title}: ` : ''}${item.content}`)
@@ -148,55 +147,161 @@ function getKnowledgeContext({ topic = '', brandName = 'American Hairline (AHL)'
   return contextParts.join('\n\n');
 }
 
-function writeCustomStepKnowledge(data) {
-  if (!fs.existsSync(KNOWLEDGE_DIR)) {
-    fs.mkdirSync(KNOWLEDGE_DIR, { recursive: true });
+// ─── Custom step knowledge (Content Strategist page) ──────────────────────────
+// Stored in the Reel Google Sheet, tab `stepKnowledge`, because the live site
+// (Vercel) cannot write files: saving to knowledge/custom_step_knowledge.json
+// failed there with EROFS. That JSON file is now only the built-in starting set.
+//
+// Merged view = built-in notes from the JSON file + sheet rows. A sheet row with
+// the same id overrides the built-in note; deleted=true hides it (a built-in note
+// can't be removed from the file at runtime, so deleting one leaves that marker).
+//
+// Agent prompts are built synchronously, so reads come from an in-memory copy of
+// the sheet; routes call refreshStepKnowledge() first to keep it fresh.
+// Without a sheet (local dev with no credentials) it falls back to the file.
+
+const STEP_KNOWLEDGE_TAB = 'stepKnowledge';
+const STEP_KNOWLEDGE_HEADERS = ['id', 'agentKey', 'title', 'content', 'createdAt', 'updatedAt', 'deleted'];
+const STEP_KNOWLEDGE_TTL_MS = 60 * 1000;
+
+let getSheetDoc = () => null;
+let sheetRows = null; // array of plain row objects, or null when never loaded
+let sheetLoadedAt = 0;
+
+function setStepKnowledgeSheet(provider) {
+  getSheetDoc = typeof provider === 'function' ? provider : () => null;
+}
+
+function isDeleted(row) {
+  return row.deleted === true || String(row.deleted).toLowerCase() === 'true';
+}
+
+async function getStepSheet(createIfMissing) {
+  const doc = getSheetDoc();
+  if (!doc) return null;
+  await doc.loadInfo();
+  let sheet = doc.sheetsByTitle[STEP_KNOWLEDGE_TAB];
+  if (!sheet && createIfMissing) {
+    sheet = await doc.addSheet({ title: STEP_KNOWLEDGE_TAB, headerValues: STEP_KNOWLEDGE_HEADERS });
   }
-  const filePath = path.join(KNOWLEDGE_DIR, CUSTOM_STEP_KNOWLEDGE_FILE);
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+  return sheet || null;
+}
+
+async function refreshStepKnowledge({ force = false } = {}) {
+  if (!getSheetDoc()) return;
+  if (!force && sheetRows && Date.now() - sheetLoadedAt < STEP_KNOWLEDGE_TTL_MS) return;
+  try {
+    const sheet = await getStepSheet(false);
+    const rows = sheet ? await sheet.getRows() : [];
+    sheetRows = rows.map(r => Object.fromEntries(STEP_KNOWLEDGE_HEADERS.map(h => [h, r.get(h) ?? ''])));
+    sheetLoadedAt = Date.now();
+  } catch (err) {
+    // Keep the last good copy; agents still get the built-in notes.
+    logger.error({ err: err.message }, 'Failed to load step knowledge from sheet');
+  }
+}
+
+function mergedStepKnowledge() {
+  const data = {};
+  const base = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+  for (const [agentKey, list] of Object.entries(base)) {
+    data[agentKey] = Array.isArray(list) ? list.map(item => ({ ...item })) : [];
+  }
+  for (const row of sheetRows || []) {
+    if (!row.id || !row.agentKey) continue;
+    const list = data[row.agentKey] || (data[row.agentKey] = []);
+    const idx = list.findIndex(item => item.id === row.id);
+    if (isDeleted(row)) {
+      if (idx >= 0) list.splice(idx, 1);
+      continue;
+    }
+    const item = { id: row.id, title: row.title, content: row.content, createdAt: row.createdAt, updatedAt: row.updatedAt };
+    if (idx >= 0) list[idx] = { ...list[idx], ...item, createdAt: list[idx].createdAt || row.createdAt };
+    else list.push(item);
+  }
+  return data;
 }
 
 function getCustomStepKnowledge(agentKey = null) {
-  const data = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+  const data = mergedStepKnowledge();
   if (agentKey) {
     return Array.isArray(data[agentKey]) ? data[agentKey] : [];
   }
   return data;
 }
 
-function upsertCustomStepKnowledge({ agentKey, id = null, title = '', content }) {
+// Local dev without a sheet: the old behaviour (write the JSON file).
+function writeCustomStepKnowledgeFile(mutate) {
+  const data = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+  mutate(data);
+  if (!fs.existsSync(KNOWLEDGE_DIR)) fs.mkdirSync(KNOWLEDGE_DIR, { recursive: true });
+  fs.writeFileSync(path.join(KNOWLEDGE_DIR, CUSTOM_STEP_KNOWLEDGE_FILE), JSON.stringify(data, null, 2), 'utf8');
+}
+
+async function upsertCustomStepKnowledge({ agentKey, id = null, title = '', content }) {
   if (!agentKey || !content || !String(content).trim()) {
     throw new Error('agentKey and content are required');
   }
-  const data = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
-  const list = Array.isArray(data[agentKey]) ? [...data[agentKey]] : [];
   const now = new Date().toISOString();
+  const itemId = id || `k_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const cleanTitle = String(title || '').trim();
   const cleanContent = String(content).trim();
 
-  if (id) {
-    const idx = list.findIndex(item => item.id === id);
-    if (idx >= 0) {
-      list[idx] = { ...list[idx], title: cleanTitle, content: cleanContent, updatedAt: now };
-    } else {
-      list.push({ id, title: cleanTitle, content: cleanContent, createdAt: now, updatedAt: now });
-    }
-  } else {
-    const newId = `k_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    list.push({ id: newId, title: cleanTitle, content: cleanContent, createdAt: now, updatedAt: now });
+  if (!getSheetDoc()) {
+    writeCustomStepKnowledgeFile(data => {
+      const list = Array.isArray(data[agentKey]) ? data[agentKey] : (data[agentKey] = []);
+      const idx = list.findIndex(item => item.id === itemId);
+      if (idx >= 0) list[idx] = { ...list[idx], title: cleanTitle, content: cleanContent, updatedAt: now };
+      else list.push({ id: itemId, title: cleanTitle, content: cleanContent, createdAt: now, updatedAt: now });
+    });
+    return getCustomStepKnowledge(agentKey);
   }
 
-  data[agentKey] = list;
-  writeCustomStepKnowledge(data);
-  return list;
+  const sheet = await getStepSheet(true);
+  const rows = await sheet.getRows();
+  const row = rows.find(r => r.get('id') === itemId && r.get('agentKey') === agentKey);
+  if (row) {
+    row.set('title', cleanTitle);
+    row.set('content', cleanContent);
+    row.set('updatedAt', now);
+    row.set('deleted', '');
+    await row.save();
+  } else {
+    const existing = getCustomStepKnowledge(agentKey).find(item => item.id === itemId);
+    await sheet.addRow({
+      id: itemId, agentKey, title: cleanTitle, content: cleanContent,
+      createdAt: existing?.createdAt || now, updatedAt: now, deleted: '',
+    });
+  }
+  await refreshStepKnowledge({ force: true });
+  return getCustomStepKnowledge(agentKey);
 }
 
-function deleteCustomStepKnowledge(agentKey, id) {
-  const data = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
-  const list = Array.isArray(data[agentKey]) ? data[agentKey] : [];
-  data[agentKey] = list.filter(item => item.id !== id);
-  writeCustomStepKnowledge(data);
-  return data[agentKey];
+async function deleteCustomStepKnowledge(agentKey, id) {
+  if (!getSheetDoc()) {
+    writeCustomStepKnowledgeFile(data => {
+      data[agentKey] = (Array.isArray(data[agentKey]) ? data[agentKey] : []).filter(item => item.id !== id);
+    });
+    return getCustomStepKnowledge(agentKey);
+  }
+
+  const base = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+  const isBuiltIn = (Array.isArray(base[agentKey]) ? base[agentKey] : []).some(item => item.id === id);
+  const sheet = await getStepSheet(isBuiltIn);
+  if (sheet) {
+    const rows = await sheet.getRows();
+    const row = rows.find(r => r.get('id') === id && r.get('agentKey') === agentKey);
+    const now = new Date().toISOString();
+    if (isBuiltIn) {
+      // Can't remove it from the file, so leave a marker that hides it.
+      if (row) { row.set('deleted', 'true'); row.set('updatedAt', now); await row.save(); }
+      else await sheet.addRow({ id, agentKey, title: '', content: '', createdAt: now, updatedAt: now, deleted: 'true' });
+    } else if (row) {
+      await row.delete();
+    }
+  }
+  await refreshStepKnowledge({ force: true });
+  return getCustomStepKnowledge(agentKey);
 }
 
 module.exports = {
@@ -204,5 +309,7 @@ module.exports = {
   readKnowledgeFile,
   getCustomStepKnowledge,
   upsertCustomStepKnowledge,
-  deleteCustomStepKnowledge
+  deleteCustomStepKnowledge,
+  refreshStepKnowledge,
+  setStepKnowledgeSheet
 };

@@ -12,7 +12,9 @@ const {
   getKnowledgeContext,
   getCustomStepKnowledge,
   upsertCustomStepKnowledge,
-  deleteCustomStepKnowledge
+  deleteCustomStepKnowledge,
+  refreshStepKnowledge,
+  setStepKnowledgeSheet
 } = require('./knowledgeService');
 const config = require('./config');
 const logger = require('./logger');
@@ -90,6 +92,8 @@ if (!process.env.GEMINI_API_KEY) {
 
 // ─── Google Sheets DB Init ───────────────────────────────────────────────────
 let doc = null;
+// Content Strategist notes live in this sheet too (tab `stepKnowledge`).
+setStepKnowledgeSheet(() => doc);
 
 async function initSheet() {
   doc = null;
@@ -484,8 +488,9 @@ app.get('/api/agents', (req, res) => {
 });
 
 // ─── Dynamic Per-Step Knowledge Endpoints ─────────────────────────────────────
-app.get('/api/knowledge/steps', (req, res) => {
+app.get('/api/knowledge/steps', async (req, res) => {
   try {
+    await refreshStepKnowledge();
     const { agentKey } = req.query;
     const knowledge = getCustomStepKnowledge(agentKey || null);
     res.json({ knowledge });
@@ -495,13 +500,13 @@ app.get('/api/knowledge/steps', (req, res) => {
   }
 });
 
-app.post('/api/knowledge/steps', (req, res) => {
+app.post('/api/knowledge/steps', async (req, res) => {
   try {
     const { agentKey, id, title, content } = req.body;
     if (!agentKey || !content || !String(content).trim()) {
       return res.status(400).json({ error: 'agentKey and content are required' });
     }
-    const list = upsertCustomStepKnowledge({ agentKey, id, title, content });
+    const list = await upsertCustomStepKnowledge({ agentKey, id, title, content });
     res.json({ agentKey, items: list, knowledge: getCustomStepKnowledge() });
   } catch (err) {
     logger.error({ err: err.message }, 'save step knowledge error');
@@ -509,10 +514,10 @@ app.post('/api/knowledge/steps', (req, res) => {
   }
 });
 
-app.delete('/api/knowledge/steps/:agentKey/:id', (req, res) => {
+app.delete('/api/knowledge/steps/:agentKey/:id', async (req, res) => {
   try {
     const { agentKey, id } = req.params;
-    const list = deleteCustomStepKnowledge(agentKey, id);
+    const list = await deleteCustomStepKnowledge(agentKey, id);
     res.json({ agentKey, items: list, knowledge: getCustomStepKnowledge() });
   } catch (err) {
     logger.error({ err: err.message }, 'delete step knowledge error');
@@ -525,6 +530,7 @@ app.post('/api/agents/run', async (req, res) => {
   try {
     const { agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext } = req.body;
     if (!agentKey || !topic) return res.status(400).json({ error: 'agentKey and topic are required' });
+    await refreshStepKnowledge();
 
     const result = await runAgent({ agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext });
     res.json(result);
@@ -539,6 +545,7 @@ app.post('/api/agents/pipeline', async (req, res) => {
   try {
     const { topic, startAgentId = 1, endAgentId = 5, initialData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle } = req.body;
     if (!topic) return res.status(400).json({ error: 'topic is required' });
+    await refreshStepKnowledge();
 
     const results = await runPipeline({ topic, startAgentId, endAgentId, initialData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle });
     res.json({ results });
@@ -553,6 +560,7 @@ app.post('/api/agents/dossier', async (req, res) => {
   try {
     const { topic, brandVoice, targetAudience, sirStyleGuide, consultationNotes, creatorProfile } = req.body;
     if (!topic) return res.status(400).json({ error: 'topic is required' });
+    await refreshStepKnowledge();
 
     const dossier = await generateVideoDossier({
       topic,
@@ -851,6 +859,7 @@ app.post('/api/sir/chat', async (req, res) => {
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: 'messages array required' });
     }
+    await refreshStepKnowledge();
 
     const latestUserMsg = [...messages].reverse().find(m => m.role === 'user')?.content || '';
     const knowledgeSnippet = getKnowledgeContext({
