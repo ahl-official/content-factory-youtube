@@ -55,6 +55,7 @@ export default function SirMode({
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [error, setError] = useState('');
   const [showRecent, setShowRecent] = useState(false);
+  const [strategistMode, setStrategistMode] = useState('auto');
 
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
@@ -149,6 +150,7 @@ export default function SirMode({
           targetAudience: activeAudience
             ? `${activeAudience.name}: ${activeAudience.notes || ''}`
             : undefined,
+          strategistMode: strategistMode === 'auto' ? undefined : strategistMode,
         }),
       });
 
@@ -557,6 +559,27 @@ export default function SirMode({
           ⚠️ {error}
         </div>
       )}
+
+      {/* ── Strategist Mode Pills for Sir ── */}
+      <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {[
+          { id: 'auto', label: '✨ Auto' },
+          { id: 'already_shot', label: '🎥 Already Shot' },
+          { id: 'outliers', label: '📈 Outliers' },
+          { id: 'base_ideation', label: '💡 Base Ideas' },
+          { id: 'audit_manual', label: '🔍 Audit Idea' },
+        ].map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className={`btn ${strategistMode === m.id ? '' : 'btn-secondary'}`}
+            onClick={() => setStrategistMode(m.id)}
+            style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem', borderRadius: '999px' }}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
 
       {/* ── Bottom Voice + Text Input Bar ── */}
       <div

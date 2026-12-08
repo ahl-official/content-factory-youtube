@@ -90,7 +90,13 @@ Output a formal Content Brief with:
 2. Shareability Test Answers (1-6): Explicitly answer all 6 Shareability Test questions.
 3. Target Audience: Who is this for? (Demographics, emotional stage, specific hair condition or Norwood stage).
 4. Core Idea: What is the single central message? (Keep it concise, clear, and unmissable).
-5. Brand Alignment: How this protects brand positioning (AHL = Clinical authority without hype; Alchemane = Transformational beauty/toppers).`
+5. Brand Alignment: How this protects brand positioning (AHL = Clinical authority without hype; Alchemane = Transformational beauty/toppers).
+
+THE 4 CONTENT STRATEGIST OPERATING MODES (adapt your output to the active mode):
+- Mode 1 (already_shot — Already Shot: Analyze, Improvise & Guide): Analyze the shot clip/transcript/consultation, identify the strongest verifiable moment, tell the team what dead intro to cut, how to recontextualize it with Text-on-Screen (82% watch on mute), what music/SFX/pacing to use, and what pick-up shots are needed.
+- Mode 2 (outliers — Outliers: Upgrade Performing Videos): Reverse-engineer why the outlier video performed (Kallaway Sandcastles + Shafaq 3 Layers), then provide concrete upgrades: sharper Text Hook, 3-Step Spoken/Visual Hook, music/SFX cues, and repeatable SHOW format variations.
+- Mode 3 (base_ideation — Ideation From Base: Unique Ideas From Scratch): Generate 3–5 unique, non-generic video concepts from the knowledge base using Shafaq's One-Liner (Dangal Principle), 97% Relatability, Extreme Opposite, The Third Principle, and the 6-Question Shareability Test.
+- Mode 4 (audit_manual — Audit Manual Idea: Stress-Test & Improve): Audit the user's manual idea against the 3 Layers, Stranger Test ('Why should I care?'), Hero Syndrome, and Shareability Test. Never agree automatically — diagnose the exact weak layer and provide concrete upgrades.`
   },
   {
     id: 2,
@@ -479,7 +485,9 @@ async function runAgent({
   thumbnailStyle = null,
   editingStyle = null,
   consultationNotes = '',
-  creatorProfile = ''
+  creatorProfile = '',
+  strategistMode = '',
+  strategistContext = ''
 }) {
   const agent = findAgent(agentKey);
   if (!agent) throw new Error(`Unknown agent key or alias: ${agentKey}`);
@@ -502,6 +510,19 @@ async function runAgent({
   if (sirStyleGuide) userContent += `SIR'S STYLE GUIDE & PREFERENCES:\n${sirStyleGuide}\n\n`;
   if (consultationNotes) userContent += `RAW CONSULTATION / FOOTAGE NOTES:\n${consultationNotes}\n\n`;
   if (creatorProfile) userContent += `CREATOR / BLOGGER PROFILE:\n${creatorProfile}\n\n`;
+  if (agent.key === 'content_strategist' && strategistMode) {
+    const modeLabels = {
+      already_shot: 'MODE 1: ALREADY SHOT — Analyze, Improvise & Guide the Clip',
+      outliers: 'MODE 2: OUTLIERS — Reverse-Engineer & Upgrade Performing Video (Text Hook, Music, Better Hook)',
+      base_ideation: 'MODE 3: IDEATION FROM BASE — Generate Unique Ideas From Scratch',
+      audit_manual: 'MODE 4: AUDIT MANUAL IDEA — Stress-Test, Critique & Upgrade User Idea'
+    };
+    userContent += `ACTIVE CONTENT STRATEGIST MODE:\n${modeLabels[strategistMode] || strategistMode}\n`;
+    if (strategistContext) {
+      userContent += `USER INPUT FOR THIS MODE (Clip/Outlier/Manual Idea):\n${strategistContext}\n`;
+    }
+    userContent += `\n`;
+  }
 
   // Inject dynamic verified knowledge base
   const knowledgeSnippet = getKnowledgeContext({

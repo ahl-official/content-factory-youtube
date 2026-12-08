@@ -5,6 +5,7 @@ const path = require('path');
 const logger = require('./logger');
 
 const KNOWLEDGE_DIR = path.join(__dirname, 'knowledge');
+const CUSTOM_STEP_KNOWLEDGE_FILE = 'custom_step_knowledge.json';
 
 /**
  * Reads a JSON file safely from the knowledge directory.
@@ -114,6 +115,18 @@ function getKnowledgeContext({ topic = '', brandName = 'American Hairline (AHL)'
     }
   }
 
+  // 1c. Dynamic User-Added Step Knowledge (from Web App)
+  if (agentKey) {
+    const customStepData = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+    const stepItems = Array.isArray(customStepData[agentKey]) ? customStepData[agentKey] : [];
+    if (stepItems.length > 0) {
+      const formatted = stepItems
+        .map(item => `• ${item.title ? `${item.title}: ` : ''}${item.content}`)
+        .join('\n');
+      contextParts.push(`[CUSTOM STEP KNOWLEDGE FOR ${agentKey.toUpperCase()}]\n${formatted}`);
+    }
+  }
+
   // 2. Prop & Experiment Context (for Prop, Visual Storytelling & Shooting Director)
   if (['prop_specialist', 'visual_storytelling_specialist', 'shooting_director'].includes(agentKey) && propsData?.experiments) {
     const demos = propsData.experiments.map(e => `• ${e.name}: ${e.demonstration} (Props: ${e.propsRequired.join(', ')})`).join('\n');
@@ -135,7 +148,61 @@ function getKnowledgeContext({ topic = '', brandName = 'American Hairline (AHL)'
   return contextParts.join('\n\n');
 }
 
+function writeCustomStepKnowledge(data) {
+  if (!fs.existsSync(KNOWLEDGE_DIR)) {
+    fs.mkdirSync(KNOWLEDGE_DIR, { recursive: true });
+  }
+  const filePath = path.join(KNOWLEDGE_DIR, CUSTOM_STEP_KNOWLEDGE_FILE);
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function getCustomStepKnowledge(agentKey = null) {
+  const data = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+  if (agentKey) {
+    return Array.isArray(data[agentKey]) ? data[agentKey] : [];
+  }
+  return data;
+}
+
+function upsertCustomStepKnowledge({ agentKey, id = null, title = '', content }) {
+  if (!agentKey || !content || !String(content).trim()) {
+    throw new Error('agentKey and content are required');
+  }
+  const data = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+  const list = Array.isArray(data[agentKey]) ? [...data[agentKey]] : [];
+  const now = new Date().toISOString();
+  const cleanTitle = String(title || '').trim();
+  const cleanContent = String(content).trim();
+
+  if (id) {
+    const idx = list.findIndex(item => item.id === id);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], title: cleanTitle, content: cleanContent, updatedAt: now };
+    } else {
+      list.push({ id, title: cleanTitle, content: cleanContent, createdAt: now, updatedAt: now });
+    }
+  } else {
+    const newId = `k_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    list.push({ id: newId, title: cleanTitle, content: cleanContent, createdAt: now, updatedAt: now });
+  }
+
+  data[agentKey] = list;
+  writeCustomStepKnowledge(data);
+  return list;
+}
+
+function deleteCustomStepKnowledge(agentKey, id) {
+  const data = readKnowledgeFile(CUSTOM_STEP_KNOWLEDGE_FILE) || {};
+  const list = Array.isArray(data[agentKey]) ? data[agentKey] : [];
+  data[agentKey] = list.filter(item => item.id !== id);
+  writeCustomStepKnowledge(data);
+  return data[agentKey];
+}
+
 module.exports = {
   getKnowledgeContext,
-  readKnowledgeFile
+  readKnowledgeFile,
+  getCustomStepKnowledge,
+  upsertCustomStepKnowledge,
+  deleteCustomStepKnowledge
 };

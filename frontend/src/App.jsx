@@ -511,6 +511,9 @@ function App() {
             <button className={`btn ${view === 'hooks' ? '' : 'btn-secondary'}`} onClick={() => setView('hooks')}>
               🪝 Hook Library
             </button>
+            <button className={`btn ${view === 'strategist' ? '' : 'btn-secondary'}`} onClick={() => setView('strategist')}>
+              🎯 Content Strategist
+            </button>
             {currentTopic && (
               <button className={`btn ${view === 'topic' ? '' : 'btn-secondary'}`} onClick={() => setView('topic')}>
                 ✏️ {currentTopic.title.slice(0, 28)}{currentTopic.title.length > 28 ? '…' : ''}
@@ -556,6 +559,7 @@ function App() {
           {view === 'editing' && <EditingStylesView editingStyles={editingStyles} setEditingStyles={setEditingStyles} activeEditingStyleId={activeEditingStyleId} setActiveEditingStyleId={setActiveEditingStyleId} />}
           {view === 'formats' && <VideoFormatsView videoFormats={videoFormats} setVideoFormats={setVideoFormats} />}
           {view === 'hooks' && <HookLibraryView hookLibrary={hookLibrary} setHookLibrary={setHookLibrary} />}
+          {view === 'strategist' && <ContentStrategistView setError={setError} />}
           {view === 'topic' && currentTopic && <TopicDetail topic={currentTopic} updateTopic={updateTopic} onBack={() => setView('board')} setError={setError} sirStyleGuide={sirStyleGuide} learnFromFeedback={learnFromFeedback} creatorReferences={creatorReferences} targetAudiences={targetAudiences} brandVoices={brandVoices} thumbnailStyles={thumbnailStyles} editingStyles={editingStyles} hookLibrary={hookLibrary} videoFormats={videoFormats} activeCreatorId={activeCreatorId} activeAudienceId={activeAudienceId} />}
         </>
       ) : engineMode === 'youtube' ? (
@@ -575,6 +579,141 @@ function App() {
         />
       ) : (
         <MetaAdsFactory />
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════
+   CONTENT STRATEGIST KNOWLEDGE VIEW
+═══════════════════════════════════════════════ */
+function ContentStrategistView({ setError }) {
+  const [items, setItems] = useState([]);
+  const [isAdding, setIsAdding] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API_URL}/knowledge/steps?agentKey=content_strategist`)
+      .then(r => r.json())
+      .then(d => {
+        if (d && Array.isArray(d.knowledge)) setItems(d.knowledge);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async () => {
+    if (!content.trim()) return;
+    setIsSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_URL}/knowledge/steps`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agentKey: 'content_strategist',
+          id: editingId,
+          title: title.trim() || 'Strategy Rule',
+          content: content.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save Content Strategist knowledge');
+      if (Array.isArray(data.items)) setItems(data.items);
+      setIsAdding(false);
+      setEditingId(null);
+      setTitle('');
+      setContent('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleEdit = (item) => {
+    setTitle(item.title || '');
+    setContent(item.content || '');
+    setEditingId(item.id);
+    setIsAdding(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this Content Strategist knowledge?')) return;
+    setError('');
+    try {
+      const res = await fetch(`${API_URL}/knowledge/steps/content_strategist/${encodeURIComponent(id)}`, {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete Content Strategist knowledge');
+      if (Array.isArray(data.items)) setItems(data.items);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <div className="glass-panel">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h2>🎯 Content Strategist Knowledge</h2>
+          <p className="subtitle">Add strategic rules, positioning guidelines, intention frameworks, and brand-specific principles for the Content Strategist agent.</p>
+        </div>
+        <button className="btn" onClick={() => { setIsAdding(!isAdding); if (isAdding) { setEditingId(null); setTitle(''); setContent(''); } }}>
+          {isAdding ? 'Cancel' : '+ Add Strategy Knowledge'}
+        </button>
+      </div>
+
+      <div style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '12px', padding: '1.2rem', marginBottom: '1.5rem', fontSize: '0.9rem', color: '#c7d2fe', lineHeight: 1.6 }}>
+        <strong>How to use this:</strong> Any knowledge you add here is saved to the backend and automatically injected into the <strong>1. Content Strategist</strong> agent whenever you run it or run the 12-Agent Pipeline.
+      </div>
+
+      {isAdding && (
+        <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+          <h3 style={{ marginBottom: '1rem' }}>{editingId ? 'Edit Strategy Knowledge' : 'Add New Strategy Knowledge'}</h3>
+          <input
+            type="text"
+            className="input-field"
+            placeholder="Title / Rule Name (e.g. Credibility > Cheap Virality)"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            style={{ marginBottom: '1rem' }}
+          />
+          <textarea
+            className="input-field"
+            placeholder="Write the Content Strategist rule, framework, or guideline..."
+            value={content}
+            onChange={e => setContent(e.target.value)}
+            style={{ minHeight: '140px', resize: 'vertical', marginBottom: '1rem' }}
+          />
+          <button className="btn" onClick={handleSave} disabled={isSaving || !content.trim()}>
+            {isSaving ? 'Saving...' : (editingId ? 'Update Strategy Knowledge' : 'Save Strategy Knowledge')}
+          </button>
+        </div>
+      )}
+
+      {items.length === 0 && !isAdding ? (
+        <div style={{ textAlign: 'center', padding: '3rem 1rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px' }}>
+          <p style={{ color: 'var(--text-muted)' }}>No Content Strategist knowledge added yet. Click "+ Add Strategy Knowledge" to start.</p>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {items.map(item => (
+            <div key={item.id} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.25rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '0.6rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#e2e8f0' }}>{item.title || 'Strategy Rule'}</h3>
+                <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                  <button className="btn btn-secondary" style={{ padding: '0.3rem 0.7rem', fontSize: '0.8rem' }} onClick={() => handleEdit(item)}>✏️ Edit</button>
+                  <button className="btn btn-secondary" style={{ padding: '0.3rem 0.7rem', fontSize: '0.8rem', color: '#f87171' }} onClick={() => handleDelete(item.id)}>🗑️ Delete</button>
+                </div>
+              </div>
+              <p style={{ margin: 0, color: '#cbd5e1', whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: '0.9rem' }}>{item.content}</p>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -861,6 +1000,8 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
   const [isGeneratingDossier, setIsGeneratingDossier] = useState(false);
   const [customHookText, setCustomHookText] = useState('');
   const [hookFeedback, setHookFeedback] = useState('');
+  const [strategistMode, setStrategistMode] = useState('base_ideation');
+  const [strategistContext, setStrategistContext] = useState('');
   const chatEndRef = useRef(null);
 
   const runSingleAgent = async (agentKey) => {
@@ -911,7 +1052,9 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
           targetAudience,
           brandVoice,
           thumbnailStyle,
-          editingStyle
+          editingStyle,
+          strategistMode: agentKey === 'content_strategist' ? strategistMode : undefined,
+          strategistContext: agentKey === 'content_strategist' ? strategistContext : undefined
         }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Error ${res.status}`);
@@ -953,7 +1096,9 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
           targetAudience,
           brandVoice,
           thumbnailStyle,
-          editingStyle
+          editingStyle,
+          strategistMode: agentKey === 'content_strategist' ? strategistMode : undefined,
+          strategistContext: agentKey === 'content_strategist' ? strategistContext : undefined
         }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Error ${res.status}`);
@@ -1373,6 +1518,48 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
                   </button>
                 </div>
               </div>
+
+              {currentAgent.key === 'content_strategist' && (
+                <div style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.28)', borderRadius: '10px', padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#a5b4fc', marginBottom: '0.6rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    🎯 Content Strategist Mode
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                    {[
+                      { id: 'already_shot', label: '🎥 1. Already Shot (Analyze & Improvise)' },
+                      { id: 'outliers', label: '📈 2. Outliers (Upgrade Winner)' },
+                      { id: 'base_ideation', label: '💡 3. Ideation From Base' },
+                      { id: 'audit_manual', label: '🔍 4. Audit Manual Idea' },
+                    ].map(m => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`btn ${strategistMode === m.id ? '' : 'btn-secondary'}`}
+                        onClick={() => setStrategistMode(m.id)}
+                        style={{ padding: '0.4rem 0.85rem', fontSize: '0.82rem' }}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    className="input-field"
+                    rows={3}
+                    value={strategistContext}
+                    onChange={e => setStrategistContext(e.target.value)}
+                    placeholder={
+                      strategistMode === 'already_shot'
+                        ? 'Paste shot clip notes, consultation transcript, or what was filmed so Strategist can analyze & improvise...'
+                        : strategistMode === 'outliers'
+                        ? 'Describe the performing outlier video (hook, visuals, why it worked) to upgrade with better text hook, music & hook...'
+                        : strategistMode === 'audit_manual'
+                        ? 'Paste your manual idea here to audit, stress-test, and get concrete improvements...'
+                        : 'Optional context, target angle, or constraints for generating unique ideas from the base...'
+                    }
+                    style={{ fontSize: '0.85rem', resize: 'vertical' }}
+                  />
+                </div>
+              )}
 
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) 2fr', gap: '1.5rem' }}>
                 {/* Responsibilities list */}

@@ -8,7 +8,12 @@ const { writeNewScript, editScript } = require('./writer');
 const { SYSTEM_PROMPT } = require('./scriptDna');
 const { CONSULTATION_HOOK_PROMPT } = require('./consultationHookDna');
 const { AGENTS_CONFIG, runAgent, runPipeline, generateVideoDossier } = require('./agentsSystem');
-const { getKnowledgeContext } = require('./knowledgeService');
+const {
+  getKnowledgeContext,
+  getCustomStepKnowledge,
+  upsertCustomStepKnowledge,
+  deleteCustomStepKnowledge
+} = require('./knowledgeService');
 const config = require('./config');
 const logger = require('./logger');
 const { OpenAI } = require('openai');
@@ -478,13 +483,50 @@ app.get('/api/agents', (req, res) => {
   res.json({ agents: AGENTS_CONFIG });
 });
 
+// ─── Dynamic Per-Step Knowledge Endpoints ─────────────────────────────────────
+app.get('/api/knowledge/steps', (req, res) => {
+  try {
+    const { agentKey } = req.query;
+    const knowledge = getCustomStepKnowledge(agentKey || null);
+    res.json({ knowledge });
+  } catch (err) {
+    logger.error({ err: err.message }, 'get step knowledge error');
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/knowledge/steps', (req, res) => {
+  try {
+    const { agentKey, id, title, content } = req.body;
+    if (!agentKey || !content || !String(content).trim()) {
+      return res.status(400).json({ error: 'agentKey and content are required' });
+    }
+    const list = upsertCustomStepKnowledge({ agentKey, id, title, content });
+    res.json({ agentKey, items: list, knowledge: getCustomStepKnowledge() });
+  } catch (err) {
+    logger.error({ err: err.message }, 'save step knowledge error');
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/knowledge/steps/:agentKey/:id', (req, res) => {
+  try {
+    const { agentKey, id } = req.params;
+    const list = deleteCustomStepKnowledge(agentKey, id);
+    res.json({ agentKey, items: list, knowledge: getCustomStepKnowledge() });
+  } catch (err) {
+    logger.error({ err: err.message }, 'delete step knowledge error');
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ─── Run a Single Specialized Agent ───────────────────────────────────────────
 app.post('/api/agents/run', async (req, res) => {
   try {
-    const { agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle } = req.body;
+    const { agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext } = req.body;
     if (!agentKey || !topic) return res.status(400).json({ error: 'agentKey and topic are required' });
 
-    const result = await runAgent({ agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle });
+    const result = await runAgent({ agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext });
     res.json(result);
   } catch (err) {
     logger.error({ err: err.message }, 'agent run error');
@@ -805,7 +847,7 @@ Rules for you:
 // ─── Sir Mode: Conversational Multi-Agent Brainstorm (Walk & Talk) ───────────
 app.post('/api/sir/chat', async (req, res) => {
   try {
-    const { messages, sirStyleGuide, brandVoice, targetAudience } = req.body;
+    const { messages, sirStyleGuide, brandVoice, targetAudience, strategistMode } = req.body;
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: 'messages array required' });
     }
@@ -814,22 +856,32 @@ app.post('/api/sir/chat', async (req, res) => {
     const knowledgeSnippet = getKnowledgeContext({
       topic: latestUserMsg,
       brandName: brandVoice?.name || 'American Hairline (AHL)',
+      agentKey: 'content_strategist',
     });
+
+    const sirModeGuide = {
+      already_shot: 'ACTIVE MODE — 1. ALREADY SHOT: Analyze his shot clip/notes, tell him what dead intro to cut, how to recontextualize with Text-on-Screen (82% mute), music/SFX, and pick-up shots.',
+      outliers: 'ACTIVE MODE — 2. OUTLIERS: Reverse-engineer why the outlier worked (Kallaway/Shafaq) and suggest sharper Text Hook, 3-Step Spoken/Visual Hook, music/SFX, and repeatable SHOW variations.',
+      base_ideation: 'ACTIVE MODE — 3. BASE IDEATION: Generate unique, non-generic ideas from the knowledge base using Shafaq One-Liner, 97% Relatability, Extreme Opposite, Third Principle (Value > Shareability > Sales), and Shareability Test.',
+      audit_manual: 'ACTIVE MODE — 4. AUDIT MANUAL IDEA: Stress-test his idea against the 3 Layers, Stranger Test, Hero Syndrome, and Shareability Test. Never agree automatically — name the weak layer and upgrade it.'
+    }[strategistMode] || 'AUTO-DETECT MODE: Detect whether Sir is (1) bringing an already-shot clip to improvise, (2) upgrading a performing outlier, (3) asking for fresh ideas from base, or (4) pitching a manual idea to audit — and respond accordingly.';
 
     const systemPrompt = {
       role: 'system',
       content: `You are Vinitt's ("Sir's") personal Content Factory Advisory Team talking directly to him while he is on the move (e.g., jogging).
 You combine the instincts of 4 elite specialists:
-1. 🎯 Content Strategist (MOFU/BOFU credibility > cheap virality)
-2. 🪝 Hook Specialist (3 distinct approaches: Verbal, Visual, Contrarian)
+1. 🎯 Content Strategist (Shafaq 3 Layers, Viralish tweaks, Kallaway hooks/retention, Third Principle: Value > Shareability > Sales only when natural)
+2. 🪝 Hook Specialist (3 distinct approaches: Verbal, Visual, Contrarian + 82% mute Text-on-Screen hooks)
 3. 📦 Visual & Prop Specialist (Demonstration > Explanation; tangible studio experiments)
-4. 🧐 Brutally Honest Critic (spots weak framing and upgrades it immediately)
+4. 🧐 Brutally Honest Critic (never automatic agreement — spots weak framing and upgrades it immediately)
+
+${sirModeGuide}
 
 BRAND & STYLE CONTEXT:
 - Brand: ${brandVoice?.name || 'American Hairline (AHL)'}
 - Target Audience: ${targetAudience || 'Men/Women considering non-surgical hair restoration (MOFU/BOFU)'}
 - Sir's Learned Style Guide: ${sirStyleGuide || '50/50 conversational Hinglish, punchy staccato lines, Hemingway 10th-grade readability, zero medical jargon.'}
-- Knowledge Base Intelligence:
+- Knowledge Base Intelligence (including Shafaq, Viralish, Kallaway & custom Content Strategist rules):
 ${knowledgeSnippet || 'Focus on real client fears, undetectable hairlines, and visual proof.'}
 
 HOW TO TALK TO SIR:
