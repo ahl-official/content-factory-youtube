@@ -5,6 +5,7 @@ const cors = require('cors');
 const multer = require('multer');
 const { transcribe } = require('./transcription');
 const { writeNewScript, editScript } = require('./writer');
+const { pickStyleScripts, formatStyleReferences } = require('./viralScriptBank');
 const { SYSTEM_PROMPT } = require('./scriptDna');
 const { CONSULTATION_HOOK_PROMPT } = require('./consultationHookDna');
 const { AGENTS_CONFIG, runAgent, runPipeline, generateVideoDossier } = require('./agentsSystem');
@@ -169,6 +170,43 @@ app.get('/api/db/load', async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+
+// Viral Script Bank (sheet tab `viralScripts`), read for the Reel writer.
+// Uses the /api/db/load cache when fresh; otherwise reads just that one tab.
+async function loadViralScripts() {
+  try {
+    if (reelDbCache && (Date.now() - reelDbCacheTime < REEL_CACHE_TTL)) return reelDbCache.viralScripts || [];
+    if (!doc) {
+      const localDbPath = path.join(__dirname, 'local_reel_db.json');
+      if (!fs.existsSync(localDbPath)) return [];
+      return JSON.parse(fs.readFileSync(localDbPath, 'utf8')).viralScripts || [];
+    }
+    await doc.loadInfo();
+    const sheet = doc.sheetsByTitle['viralScripts'];
+    if (!sheet) return [];
+    const rows = await sheet.getRows();
+    return rows.map(r => {
+      const item = {};
+      sheet.headerValues.forEach(h => {
+        const val = r.get(h);
+        if (val !== undefined && val !== null && val !== '') {
+          try { item[h] = JSON.parse(val); } catch (e) { item[h] = val; }
+        }
+      });
+      return item;
+    });
+  } catch (e) {
+    // The bank is optional: never block script writing because it couldn't be read.
+    logger.warn({ err: e.message }, 'Viral Script Bank load failed; writing without it');
+    return [];
+  }
+}
+
+async function styleReferencesFor(queryText) {
+  const picked = pickStyleScripts(await loadViralScripts(), queryText);
+  if (picked.length) logger.info({ picked: picked.map(s => s.title) }, 'Viral Script Bank references');
+  return formatStyleReferences(picked);
+}
 
 let isSavingDb = false;
 
@@ -962,7 +1000,8 @@ app.post('/api/generate', async (req, res) => {
     if (context) brief += `CONTEXT FROM CONTENT TEAM DISCUSSION:\n${context}\n\n`;
     if (transcript) brief += `RAW VOICE-NOTE FROM VINITT (Sir's direction):\n"""\n${transcript}\n"""`;
 
-    const script = await writeNewScript({ brief, videoFormat, brandVoice });
+    const styleReferences = await styleReferencesFor(`${topic} ${context || ''} ${transcript || ''}`);
+    const script = await writeNewScript({ brief, videoFormat, brandVoice, styleReferences });
     res.json({ script });
   } catch (err) {
     logger.error({ err: err.message }, 'generate error');
@@ -1082,7 +1121,8 @@ app.post('/api/revise', async (req, res) => {
 
     const instruction = instructionParts.join('\n\n');
 
-    const revised = await editScript({ historyTurns, instruction, videoFormat, brandVoice });
+    const styleReferences = await styleReferencesFor(`${currentScript} ${sirFeedback}`);
+    const revised = await editScript({ historyTurns, instruction, videoFormat, brandVoice, styleReferences });
     res.json({ script: revised });
   } catch (err) {
     logger.error({ err: err.message }, 'revise error');

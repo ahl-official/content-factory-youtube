@@ -19,7 +19,7 @@ const openai = new OpenAI({
  * Mirrors Vinitt's own workflow ("never one-shot — audit, make it 10/10").
  * Single-pass would routinely ship 6-7/10 drafts.
  */
-async function writeNewScript({ brief, videoFormat = null, brandVoice = null }) {
+async function writeNewScript({ brief, videoFormat = null, brandVoice = null, styleReferences = '' }) {
   const briefMessage = { role: 'user', content: formatBrief(brief) };
   const baseType = videoFormat?.baseType || 'reel';
   const initialShots = baseType === 'consultation' ? [] : FEW_SHOTS;
@@ -31,6 +31,7 @@ async function writeNewScript({ brief, videoFormat = null, brandVoice = null }) 
     mode: 'new-draft',
     videoFormat,
     brandVoice,
+    styleReferences,
   });
 
   // Pass 2: audit + rewrite.
@@ -44,6 +45,7 @@ async function writeNewScript({ brief, videoFormat = null, brandVoice = null }) 
     mode: 'new-audit',
     videoFormat,
     brandVoice,
+    styleReferences,
   });
 
   return final;
@@ -53,7 +55,7 @@ async function writeNewScript({ brief, videoFormat = null, brandVoice = null }) 
  * Edits are single-pass. The user is iterating — auto-audit would
  * override their direction.
  */
-async function editScript({ historyTurns, instruction, videoFormat = null, brandVoice = null }) {
+async function editScript({ historyTurns, instruction, videoFormat = null, brandVoice = null, styleReferences = '' }) {
   const realTurns = historyTurns
     .filter((m) => m.role === 'user' || m.role === 'assistant')
     .map((m) => ({
@@ -68,10 +70,10 @@ async function editScript({ historyTurns, instruction, videoFormat = null, brand
     ...realTurns,
     { role: 'user', content: formatEditInstruction(instruction) },
   ];
-  return runWriter({ messages, mode: 'edit', videoFormat, brandVoice });
+  return runWriter({ messages, mode: 'edit', videoFormat, brandVoice, styleReferences });
 }
 
-async function runWriter({ messages, mode, videoFormat = null, brandVoice = null }) {
+async function runWriter({ messages, mode, videoFormat = null, brandVoice = null, styleReferences = '' }) {
   const t0 = Date.now();
   const baseType = videoFormat?.baseType || 'reel';
   let sysPrompt = baseType === 'consultation' ? CONSULTATION_SCRIPT_SYSTEM_PROMPT : SYSTEM_PROMPT;
@@ -89,6 +91,12 @@ async function runWriter({ messages, mode, videoFormat = null, brandVoice = null
   // Inject the specific video format rules
   if (videoFormat && videoFormat.rules) {
     sysPrompt += `\n\n# VIDEO FORMAT RULES: ${videoFormat.name}\n${videoFormat.rules}\n`;
+  }
+
+  // Viral Script Bank: closest proven scripts as style references (not for consultation videos,
+  // which have their own documentary prompt and no example scripts).
+  if (styleReferences && baseType !== 'consultation') {
+    sysPrompt += `\n\n${styleReferences}\n`;
   }
   const resp = await openai.chat.completions.create({
     model: config.WRITER_MODEL,
