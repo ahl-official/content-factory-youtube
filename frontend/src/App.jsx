@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, Fragment } from 'react';
 import YoutubeFactory from './youtube/YoutubeFactory';
 import MetaAdsFactory from './metaads/MetaAdsFactory';
 import AdsScriptFactory from './adsscript/AdsScriptFactory';
+import { ShareAngles, ShareScore } from './shareability/SharePanels';
+import { chosenAngleText } from './shareability/chosenAngle';
 import SirMode from './sir/SirMode';
 import ViralScriptBankView from './viralbank/ViralScriptBankView';
 
@@ -1050,6 +1052,8 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
         if (agentId >= 12) inputDataToPass += `[Blogger Specialist]:\n${topic.agentOutputs?.blogger_specialist || ''}\n\n`;
       }
 
+      if (agentId >= 2) inputDataToPass += chosenAngleText(topic);
+
       const res = await fetch(`${API_URL}/agents/run`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1099,14 +1103,12 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
           topic: topic.title,
           startAgentId: startId,
           endAgentId: endId,
-          initialData: startId === 1 ? '' : (topic.agentOutputs[AGENTS_LIST[startId - 2]?.key] || ''),
+          initialData: (startId === 1 ? '' : (topic.agentOutputs[AGENTS_LIST[startId - 2]?.key] || '')) + chosenAngleText(topic),
           sirStyleGuide,
           targetAudience,
           brandVoice,
           thumbnailStyle,
-          editingStyle,
-          strategistMode: agentKey === 'content_strategist' ? strategistMode : undefined,
-          strategistContext: agentKey === 'content_strategist' ? strategistContext : undefined
+          editingStyle
         }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Error ${res.status}`);
@@ -1567,6 +1569,15 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
                     style={{ fontSize: '0.85rem', resize: 'vertical' }}
                   />
                 </div>
+              )}
+
+              {currentAgent.key === 'content_strategist' && (
+                <ShareAngles key={topic.id} topic={topic} updateTopic={updateTopic} apiUrl={API_URL} setError={setError}
+                  brandVoices={brandVoices} targetAudiences={targetAudiences} sirStyleGuide={sirStyleGuide} notes={strategistContext} />
+              )}
+              {currentAgent.key === 'scriptwriter' && (
+                <ShareScore key={topic.id} topic={topic} updateTopic={updateTopic} apiUrl={API_URL} setError={setError}
+                  brandVoices={brandVoices} targetAudiences={targetAudiences} sirStyleGuide={sirStyleGuide} script={output} />
               )}
 
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) 2fr', gap: '1.5rem' }}>
