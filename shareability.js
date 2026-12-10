@@ -128,8 +128,11 @@ Return only JSON in this shape: ${shape}`,
   ];
 }
 
-function buildScoreMessages({ topic, script, angle, brand, brandVoice, targetAudience, sirStyleGuide, knowledge }) {
-  const shape = `{"scores":{${CRITERIA.map(c => `"${c.key}":{"score":0,"reason":""}`).join(',')}},"sharedWith":"","weakest":[{"line":"","problem":"","rewrite":""}],"verdict":""}`;
+// Runway blocks are speaker prompts that are never recorded, so they are not scored.
+const spokenOnly = script => String(script).replace(/🎬\s*\**RUNWAY[\s\S]*?(?=🎤|\[VISUAL|$)/g, '').trim() || String(script);
+
+function buildScoreMessages({ topic, mustCover, script, angle, brand, brandVoice, targetAudience, sirStyleGuide, knowledge }) {
+  const shape = `{"onTopic":true,"topicNote":"","scores":{${CRITERIA.map(c => `"${c.key}":{"score":0,"reason":""}`).join(',')}},"sharedWith":"","weakest":[{"line":"","problem":"","rewrite":""}],"verdict":""}`;
   return [
     {
       role: 'system',
@@ -141,6 +144,7 @@ Score the script on each criterion with a whole number from 0 to 5 and a one-sen
 ${CRITERIA.map(c => `- ${c.key}: ${c.label}`).join('\n')}
 
 Also give:
+- onTopic: false if the script does not deliver what the TOPIC promises (or skips the points it must explain), even if it is well written. topicNote: what is missing, in one sentence.
 - sharedWith: who would realistically send this and to whom, or "Nobody, as written".
 - weakest: the 3 weakest parts. Quote the exact line from the script, say what is wrong, and rewrite it.
 - verdict: one or two sentences. Start with "Ship it", "Fix it" or "Back to the idea", then give the main reason.
@@ -156,9 +160,10 @@ Return only JSON in this shape: ${shape}`,
       role: 'user',
       content: [
         `TOPIC: "${topic}"`,
+        mustCover ? `MUST EXPLAIN:\n${mustCover}` : '',
         angle ? `CHOSEN ANGLE: ${angle.name} - ${angle.coreIdea}\nMeant to be shared with: ${angle.sharedWith}` : '',
         contextBlock({ targetAudience, sirStyleGuide, knowledge }),
-        `SCRIPT:\n"""\n${script}\n"""`,
+        `SCRIPT:\n"""\n${spokenOnly(script)}\n"""`,
       ].filter(Boolean).join('\n\n'),
     },
   ];
@@ -211,6 +216,8 @@ function parseScore(text) {
     total: scores.reduce((sum, s) => sum + s.score, 0),
     max: CRITERIA.length * 5,
     sharedWith: str(data.sharedWith),
+    onTopic: data.onTopic !== false,
+    topicNote: str(data.topicNote),
     weakest: (Array.isArray(data.weakest) ? data.weakest : []).slice(0, 3)
       .map(w => ({ line: str(w?.line).replace(/^["“]+|["”]+$/g, ''), problem: str(w?.problem), rewrite: str(w?.rewrite) })),
     verdict: str(data.verdict),
