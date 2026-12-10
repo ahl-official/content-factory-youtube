@@ -4,6 +4,7 @@ import MetaAdsFactory from './metaads/MetaAdsFactory';
 import AdsScriptFactory from './adsscript/AdsScriptFactory';
 import { ShareAngles, ShareScore } from './shareability/SharePanels';
 import TopicSettings from './shareability/TopicSettings';
+import AgentOutput from './shareability/AgentOutput';
 import HookPicker from './shareability/HookPicker';
 import { parseHooks } from './shareability/hooks';
 import { buildBrief } from './shareability/videoBrief';
@@ -1522,24 +1523,21 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
                   brandVoices={brandVoices} targetAudiences={targetAudiences} sirStyleGuide={sirStyleGuide} script={output} />
               )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) 2fr', gap: '1.5rem' }}>
-                {/* Responsibilities list */}
-                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                  <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    📋 Responsibilities
-                  </h4>
-                  <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#e2e8f0', fontSize: '0.85rem', lineHeight: 1.7 }}>
+              <div>
+                <details style={{ marginBottom: '1rem' }}>
+                  <summary style={{ cursor: 'pointer', fontSize: '0.8rem', color: 'var(--text-muted)' }}>📋 What this agent does</summary>
+                  <ul style={{ margin: '0.5rem 0 0 0', paddingLeft: '1.2rem', color: '#e2e8f0', fontSize: '0.85rem', lineHeight: 1.7 }}>
                     {currentAgent.responsibilities.map((r, idx) => (
                       <li key={idx}>{r}</li>
                     ))}
                   </ul>
-                </div>
+                </details>
 
                 {/* Agent Output Box */}
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                     <h4 style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      📄 Agent Output & Handoff Data
+                      📄 Result
                     </h4>
                     {output && (
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -1560,9 +1558,7 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
                       onSelect={hook => updateTopic(topic.id, { selectedHook: hook })}
                       onNext={() => setDetailTab('storytelling_retention_specialist')} />
                   ) : output ? (
-                    <div style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '8px', padding: '1.25rem', maxHeight: '500px', overflowY: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#f8fafc' }}>
-                      {output}
-                    </div>
+                    <AgentOutput key={`${topic.id}-${currentAgent.key}`} output={output} />
                   ) : (
                     <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px dashed var(--panel-border)', borderRadius: '8px', padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                       <p style={{ fontSize: '2rem', margin: '0 0 0.5rem 0' }}>{currentAgent.icon}</p>
