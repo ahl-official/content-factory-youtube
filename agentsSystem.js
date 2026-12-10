@@ -577,7 +577,7 @@ function formatBrief(brief) {
     `TITLE: "${title}" - the video must deliver exactly what this title promises.`,
     mustCover ? `MUST EXPLAIN (the team's own facts, cover every point):\n${mustCover}` : '',
     angle ? `SHARING ANGLE: ${angle.name} - ${angle.coreIdea}\nOpening hook: ${angle.hook}\nViewer: ${angle.audience}\nThey send it to: ${angle.sharedWith}, because ${angle.whyShare}` : '',
-    selectedHook ? `APPROVED HOOK: ${selectedHook}` : '',
+    selectedHook ? `SELECTED HOOK (open the video with this spoken line and visual; ignore every other hook, including the angle's opening line):\n${selectedHook}` : '',
     format ? `VIDEO FORMAT: ${format.name} (${format.baseType || 'reel'})\n${format.rules || ''}` : '',
     creator?.style ? `CREATOR STYLE TO FOLLOW (${creator.name}):\n${creator.style}` : '',
     'Earlier agents\' work is reference only. Drop any prop, test, comparison or scene that does not help deliver the title.',

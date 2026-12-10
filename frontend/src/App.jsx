@@ -4,6 +4,8 @@ import MetaAdsFactory from './metaads/MetaAdsFactory';
 import AdsScriptFactory from './adsscript/AdsScriptFactory';
 import { ShareAngles, ShareScore } from './shareability/SharePanels';
 import TopicSettings from './shareability/TopicSettings';
+import HookPicker from './shareability/HookPicker';
+import { parseHooks } from './shareability/hooks';
 import { buildBrief } from './shareability/videoBrief';
 import SirMode from './sir/SirMode';
 import ViralScriptBankView from './viralbank/ViralScriptBankView';
@@ -1030,19 +1032,21 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
       const prevAgentIdx = AGENTS_LIST.findIndex(a => a.key === agentKey) - 1;
       let prevOutput = prevAgentIdx >= 0 && topic.agentOutputs ? (topic.agentOutputs[AGENTS_LIST[prevAgentIdx].key] || '') : '';
 
+      if (prevAgentIdx >= 0 && AGENTS_LIST[prevAgentIdx].key === 'hook_specialist' && topic.selectedHook) prevOutput = topic.selectedHook;
+
       let inputDataToPass = prevOutput || topic.suggestedAngles?.join('\n') || '';
       const agentId = AGENTS_LIST.find(a => a.key === agentKey)?.id;
 
       if (agentKey === 'scriptwriter' || agentKey === 'script_writer') {
-        const h = topic.agentOutputs?.hook_specialist || '';
+        const h = topic.selectedHook || topic.agentOutputs?.hook_specialist || '';
         const p = topic.agentOutputs?.prop_specialist || '';
         const v = topic.agentOutputs?.visual_storytelling_specialist || '';
         const s = topic.agentOutputs?.storytelling_retention_specialist || '';
         const sf = topic.sirFeedback ? `\n\n[Sir's Revision Feedback & Opinion]:\n${topic.sirFeedback}` : '';
-        inputDataToPass = `[Hook Specialist (3 Approaches)]:\n${h}\n\n[Storytelling & Retention Arc]:\n${s}\n\n[Prop Specialist (Demonstrations)]:\n${p}\n\n[Visual Storytelling Plan]:\n${v}${sf}`;
+        inputDataToPass = `[${topic.selectedHook ? 'Selected Hook' : 'Hook Specialist (3 Approaches)'}]:\n${h}\n\n[Storytelling & Retention Arc]:\n${s}\n\n[Prop Specialist (Demonstrations)]:\n${p}\n\n[Visual Storytelling Plan]:\n${v}${sf}`;
       } else if (agentId && agentId >= 7) {
         const sw = topic.agentOutputs?.scriptwriter || topic.agentOutputs?.script_writer || '';
-        const h = topic.agentOutputs?.hook_specialist || '';
+        const h = topic.selectedHook || topic.agentOutputs?.hook_specialist || '';
         const p = topic.agentOutputs?.prop_specialist || '';
         const sf = topic.sirFeedback ? `\n\n[Sir's Approved Notes & Direction]:\n${topic.sirFeedback}` : '';
         inputDataToPass = `[Approved Script]:\n${sw}\n\n[Hooks & Visual Plan]:\n${h}\n\n${p}${sf}\n\n`;
@@ -1064,7 +1068,8 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
           brandVoice,
           thumbnailStyle,
           editingStyle,
-          brief: buildBrief(topic, { videoFormats, creatorReferences, activeCreatorId }),
+          // The Hook Specialist writes fresh hooks, so it is not told about the old pick.
+          brief: buildBrief(agentKey === 'hook_specialist' ? { ...topic, selectedHook: null } : topic, { videoFormats, creatorReferences, activeCreatorId }),
           strategistMode: agentKey === 'content_strategist' ? strategistMode : undefined,
           strategistContext: agentKey === 'content_strategist' ? strategistContext : undefined
         }),
@@ -1074,7 +1079,9 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
       if (data.output) {
         const currentOutputs = topic.agentOutputs || {};
         updateTopic(topic.id, {
-          agentOutputs: { ...currentOutputs, [agentKey]: data.output }
+          agentOutputs: { ...currentOutputs, [agentKey]: data.output },
+          // New hooks replace the old ones, so the old pick no longer applies.
+          ...(agentKey === 'hook_specialist' ? { selectedHook: null } : {})
         });
       }
     } catch (e) {
@@ -1548,7 +1555,11 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
                     )}
                   </div>
 
-                  {output ? (
+                  {output && currentAgent.key === 'hook_specialist' && parseHooks(output).length > 0 ? (
+                    <HookPicker output={output} selected={topic.selectedHook}
+                      onSelect={hook => updateTopic(topic.id, { selectedHook: hook })}
+                      onNext={() => setDetailTab('storytelling_retention_specialist')} />
+                  ) : output ? (
                     <div style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '8px', padding: '1.25rem', maxHeight: '500px', overflowY: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.85rem', lineHeight: 1.6, color: '#f8fafc' }}>
                       {output}
                     </div>
