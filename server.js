@@ -17,6 +17,7 @@ const {
   refreshStepKnowledge,
   setStepKnowledgeSheet
 } = require('./knowledgeService');
+const shareability = require('./shareability');
 const config = require('./config');
 const logger = require('./logger');
 const { OpenAI } = require('openai');
@@ -577,6 +578,40 @@ app.post('/api/agents/run', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// ─── Shareability: 5 sharing angles and the /40 script score ──────────────────
+async function runShareability(req, res, { required, build, parse, temperature }) {
+  try {
+    const body = req.body || {};
+    const missing = required.filter(k => !String(body[k] || '').trim());
+    if (missing.length) return res.status(400).json({ error: `${missing.join(' and ')} required` });
+    // No default brand: a blank one would silently give an Alchemane topic AHL (men's) angles.
+    const brand = shareability.resolveBrand(body.brandVoice?.name);
+    if (!brand) return res.status(400).json({ error: 'Pick American Hairline or Alchemane as the Brand Voice first.' });
+
+    await refreshStepKnowledge();
+    const knowledge = getKnowledgeContext({ topic: body.topic, brandName: brand.label, agentKey: 'content_strategist' });
+    const resp = await openai.chat.completions.create({
+      model: config.WRITER_MODEL,
+      max_tokens: 3500,
+      temperature,
+      response_format: { type: 'json_object' },
+      messages: build({ ...body, brand, knowledge }),
+    });
+    res.json({ brand: brand.label, ...parse(resp.choices[0]?.message?.content) });
+  } catch (err) {
+    logger.error({ err: err.message }, 'shareability error');
+    res.status(500).json({ error: err.message });
+  }
+}
+
+app.post('/api/shareability/angles', (req, res) => runShareability(req, res, {
+  required: ['topic'], build: shareability.buildAnglesMessages, parse: shareability.parseAngles, temperature: 0.8,
+}));
+
+app.post('/api/shareability/score', (req, res) => runShareability(req, res, {
+  required: ['topic', 'script'], build: shareability.buildScoreMessages, parse: shareability.parseScore, temperature: 0.3,
+}));
 
 // ─── Run Multi-Agent Pipeline Sequential Handoff ──────────────────────────────
 app.post('/api/agents/pipeline', async (req, res) => {
