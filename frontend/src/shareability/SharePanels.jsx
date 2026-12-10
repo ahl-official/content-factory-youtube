@@ -50,27 +50,11 @@ function requestContext({ topic, brandVoices, targetAudiences, sirStyleGuide }) 
   };
 }
 
-function BrandPicker({ topic, updateTopic, brandVoices }) {
-  const hasAlchemane = brandVoices.some(b => /alchemane/i.test(b.name));
-  return (
-    <div>
-      <label style={{ fontSize: '0.8rem', color: '#fde68a', marginRight: '0.5rem' }}>Brand</label>
-      <select className="input-field" style={{ padding: '0.35rem 0.5rem', width: 'auto' }}
-        value={topic.brandVoiceId || ''}
-        // Angles and score belong to one brand, so changing it clears them.
-        onChange={e => updateTopic(topic.id, { brandVoiceId: e.target.value || null, shareAngles: null, shareAngle: null, shareScore: null })}>
-        <option value="">Pick a brand…</option>
-        {brandVoices.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-      </select>
-      {!hasAlchemane && <p style={muted}>For Alchemane, add it on the Brands screen first.</p>}
-    </div>
-  );
-}
-
 export function ShareAngles({ topic, updateTopic, apiUrl, setError, brandVoices, targetAudiences, sirStyleGuide, notes }) {
   const [busy, run] = useShareRequest({ apiUrl, setError });
   const result = topic.shareAngles;
   const chosen = topic.shareAngle;
+  const [openIndex, setOpenIndex] = useState(null);
 
   const generate = () => run('angles',
     { ...requestContext({ topic, brandVoices, targetAudiences, sirStyleGuide }), notes },
@@ -80,7 +64,6 @@ export function ShareAngles({ topic, updateTopic, apiUrl, setError, brandVoices,
     <div style={box}>
       <div style={row}>
         <span style={heading}>🔁 Sharing angles</span>
-        <BrandPicker topic={topic} updateTopic={updateTopic} brandVoices={brandVoices} />
         <button type="button" className="btn" style={smallButton} onClick={generate} disabled={busy || !topic.brandVoiceId}>
           {busy ? 'Finding angles…' : result ? 'Regenerate 5 angles' : 'Get 5 sharing angles'}
         </button>
@@ -88,7 +71,7 @@ export function ShareAngles({ topic, updateTopic, apiUrl, setError, brandVoices,
       <p style={muted}>
         {chosen
           ? `Using "${chosen.name}". Hooks, Script and the later agents will build on it.`
-          : 'Pick one angle before running Hooks and Script, so they build on it.'}
+          : topic.brandVoiceId ? 'Pick one angle before running Hooks and Script.' : 'Pick a brand at the top first.'}
       </p>
 
       {result?.verdict && <p style={{ fontSize: '0.85rem', color: '#fce7f3', margin: '0.6rem 0 0 0' }}>{result.verdict}</p>}
@@ -104,13 +87,22 @@ export function ShareAngles({ topic, updateTopic, apiUrl, setError, brandVoices,
                 {isChosen ? '✓ Chosen' : 'Use this angle'}
               </button>
             </div>
-            <div>{a.coreIdea}</div>
-            <div><b>Hook:</b> {a.hook}</div>
-            <div><b>Viewer:</b> {a.audience}</div>
-            <div><b>Sends it to:</b> {a.sharedWith} — {a.whyShare}</div>
-            <div><b>Show:</b> {a.visual}</div>
-            <div style={{ color: '#a5b4fc' }}>{[a.yapFormat, ...(a.stepps || [])].filter(v => v && v !== 'None').join(' · ')}</div>
-            <div style={{ color: '#fca5a5' }}><b>Weak point:</b> {a.weakness}</div>
+            <div style={{ color: '#fff' }}>“{a.hook}”</div>
+            <div style={{ color: '#a5b4fc' }}>Sends it to: {a.sharedWith}</div>
+            <button type="button" onClick={() => setOpenIndex(openIndex === i ? null : i)}
+              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.78rem', padding: '0.2rem 0' }}>
+              {openIndex === i ? '▾ Hide details' : '▸ Details'}
+            </button>
+            {openIndex === i && (
+              <div>
+                <div>{a.coreIdea}</div>
+                <div><b>Viewer:</b> {a.audience}</div>
+                <div><b>Why they send it:</b> {a.whyShare}</div>
+                <div><b>Show:</b> {a.visual}</div>
+                <div style={{ color: '#a5b4fc' }}>{[a.yapFormat, ...(a.stepps || [])].filter(v => v && v !== 'None').join(' · ')}</div>
+                <div style={{ color: '#fca5a5' }}><b>Weak point:</b> {a.weakness}</div>
+              </div>
+            )}
           </div>
         );
       })}
@@ -124,14 +116,13 @@ export function ShareScore({ topic, updateTopic, apiUrl, setError, brandVoices, 
   const outOfDate = result && script && result.scriptFingerprint !== fingerprint(script);
 
   const score = () => run('score',
-    { ...requestContext({ topic, brandVoices, targetAudiences, sirStyleGuide }), script, angle: topic.shareAngle || null },
+    { ...requestContext({ topic, brandVoices, targetAudiences, sirStyleGuide }), script, angle: topic.shareAngle || null, mustCover: topic.videoNotes || '' },
     data => updateTopic(topic.id, { shareScore: { ...data, scriptFingerprint: fingerprint(script) } }));
 
   return (
     <div style={box}>
       <div style={row}>
         <span style={heading}>🔁 Shareability score{result ? `: ${result.total}/${result.max}` : ''}</span>
-        <BrandPicker topic={topic} updateTopic={updateTopic} brandVoices={brandVoices} />
         <button type="button" className="btn" style={smallButton} onClick={score} disabled={busy || !script || !topic.brandVoiceId}>
           {busy ? 'Scoring…' : result ? 'Score again' : 'Score this script'}
         </button>
@@ -141,6 +132,7 @@ export function ShareScore({ topic, updateTopic, apiUrl, setError, brandVoices, 
 
       {result && (
         <div style={{ marginTop: '0.75rem', fontSize: '0.84rem', lineHeight: 1.6 }}>
+          {result.onTopic === false && <div style={{ color: '#f87171', fontWeight: 700 }}>⚠️ Off topic: {result.topicNote} Rewrite it, whatever the score.</div>}
           <div style={{ color: '#fce7f3' }}>{result.verdict}</div>
           <div><b>Who sends it to whom:</b> {result.sharedWith}</div>
           <ul style={{ margin: '0.5rem 0', paddingLeft: '1.2rem' }}>

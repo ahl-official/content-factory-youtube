@@ -3,7 +3,8 @@ import YoutubeFactory from './youtube/YoutubeFactory';
 import MetaAdsFactory from './metaads/MetaAdsFactory';
 import AdsScriptFactory from './adsscript/AdsScriptFactory';
 import { ShareAngles, ShareScore } from './shareability/SharePanels';
-import { chosenAngleText } from './shareability/chosenAngle';
+import TopicSettings from './shareability/TopicSettings';
+import { buildBrief } from './shareability/videoBrief';
 import SirMode from './sir/SirMode';
 import ViralScriptBankView from './viralbank/ViralScriptBankView';
 
@@ -1052,8 +1053,6 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
         if (agentId >= 12) inputDataToPass += `[Blogger Specialist]:\n${topic.agentOutputs?.blogger_specialist || ''}\n\n`;
       }
 
-      if (agentId >= 2) inputDataToPass += chosenAngleText(topic);
-
       const res = await fetch(`${API_URL}/agents/run`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1065,6 +1064,7 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
           brandVoice,
           thumbnailStyle,
           editingStyle,
+          brief: buildBrief(topic, { videoFormats, creatorReferences, activeCreatorId }),
           strategistMode: agentKey === 'content_strategist' ? strategistMode : undefined,
           strategistContext: agentKey === 'content_strategist' ? strategistContext : undefined
         }),
@@ -1103,7 +1103,8 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
           topic: topic.title,
           startAgentId: startId,
           endAgentId: endId,
-          initialData: (startId === 1 ? '' : (topic.agentOutputs[AGENTS_LIST[startId - 2]?.key] || '')) + chosenAngleText(topic),
+          initialData: startId === 1 ? '' : (topic.agentOutputs[AGENTS_LIST[startId - 2]?.key] || ''),
+          brief: buildBrief(topic, { videoFormats, creatorReferences, activeCreatorId }),
           sirStyleGuide,
           targetAudience,
           brandVoice,
@@ -1373,76 +1374,6 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
 
   const s = STATUS_LABELS[topic.status] || STATUS_LABELS['idea'];
 
-  const audienceSelector = (
-    <div style={{ marginBottom: '1rem', background: 'rgba(255,255,255,0.03)', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--panel-border)' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-        Target Audience (Optional)
-      </label>
-      <select className="input-field" style={{ padding: '0.5rem' }} value={topic.targetAudienceId || ''} onChange={e => updateTopic(topic.id, { targetAudienceId: e.target.value || null })}>
-        <option value="">None (General Audience)</option>
-        {targetAudiences.map(a => (
-          <option key={a.id} value={a.id}>{a.name}</option>
-        ))}
-      </select>
-    </div>
-  );
-
-  const formatSelector = (
-    <div style={{ marginBottom: '1rem', background: 'rgba(139,92,246,0.08)', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(139,92,246,0.3)' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: '#ddd6fe', fontWeight: 600 }}>
-        🎬 Video Script & Hook Mode
-      </label>
-      <select className="input-field" style={{ padding: '0.5rem', borderColor: 'rgba(139,92,246,0.4)', background: 'rgba(0,0,0,0.4)', color: '#fff' }} value={topic.videoFormatId || ''} onChange={e => updateTopic(topic.id, { videoFormatId: e.target.value })}>
-        <option value="" disabled>Select Format...</option>
-        {videoFormats.map(f => (
-          <option key={f.id} value={f.id}>{f.baseType === 'consultation' ? '🎥' : '✨'} {f.name}</option>
-        ))}
-      </select>
-    </div>
-  );
-
-  const brandSelector = (
-    <div style={{ marginBottom: '1rem', background: 'rgba(251,191,36,0.05)', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(251,191,36,0.3)' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: '#fde68a' }}>
-        👑 Brand Voice
-      </label>
-      <select className="input-field" style={{ padding: '0.5rem' }} value={topic.brandVoiceId || ''} onChange={e => updateTopic(topic.id, { brandVoiceId: e.target.value || null })}>
-        <option value="">Default Backend Settings</option>
-        {brandVoices?.map(b => (
-          <option key={b.id} value={b.id}>{b.name}</option>
-        ))}
-      </select>
-    </div>
-  );
-
-  const thumbnailSelector = (
-    <div style={{ marginBottom: '1rem', background: 'rgba(236,72,153,0.05)', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(236,72,153,0.3)' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: '#fbcfe8' }}>
-        🖼️ Thumbnail Style
-      </label>
-      <select className="input-field" style={{ padding: '0.5rem' }} value={topic.thumbnailStyleId || ''} onChange={e => updateTopic(topic.id, { thumbnailStyleId: e.target.value || null })}>
-        <option value="">Default Backend Settings</option>
-        {thumbnailStyles?.map(s => (
-          <option key={s.id} value={s.id}>{s.name}</option>
-        ))}
-      </select>
-    </div>
-  );
-
-  const editingSelector = (
-    <div style={{ marginBottom: '1rem', background: 'rgba(14,165,233,0.05)', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(14,165,233,0.3)' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: '#bae6fd' }}>
-        ✂️ Editing Style
-      </label>
-      <select className="input-field" style={{ padding: '0.5rem' }} value={topic.editingStyleId || ''} onChange={e => updateTopic(topic.id, { editingStyleId: e.target.value || null })}>
-        <option value="">Default Backend Settings</option>
-        {editingStyles?.map(s => (
-          <option key={s.id} value={s.id}>{s.name}</option>
-        ))}
-      </select>
-    </div>
-  );
-
   return (
     <div className="glass-panel">
       {/* Header */}
@@ -1455,6 +1386,9 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
           {s.label}
         </span>
       </div>
+
+      <TopicSettings topic={topic} updateTopic={updateTopic} brandVoices={brandVoices} targetAudiences={targetAudiences}
+        videoFormats={videoFormats} creatorReferences={creatorReferences} thumbnailStyles={thumbnailStyles} editingStyles={editingStyles} />
 
       {/* Sub-tabs matching previous UI layout */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--panel-border)', paddingBottom: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -1530,6 +1464,11 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
               </div>
 
               {currentAgent.key === 'content_strategist' && (
+                <ShareAngles key={topic.id} topic={topic} updateTopic={updateTopic} apiUrl={API_URL} setError={setError}
+                  brandVoices={brandVoices} targetAudiences={targetAudiences} sirStyleGuide={sirStyleGuide} notes={[topic.videoNotes, strategistContext].filter(Boolean).join('\n')} />
+              )}
+
+              {currentAgent.key === 'content_strategist' && (
                 <div style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.28)', borderRadius: '10px', padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
                   <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#a5b4fc', marginBottom: '0.6rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                     🎯 Content Strategist Mode
@@ -1571,10 +1510,6 @@ function TopicDetail({ topic, updateTopic, onBack, setError, sirStyleGuide, lear
                 </div>
               )}
 
-              {currentAgent.key === 'content_strategist' && (
-                <ShareAngles key={topic.id} topic={topic} updateTopic={updateTopic} apiUrl={API_URL} setError={setError}
-                  brandVoices={brandVoices} targetAudiences={targetAudiences} sirStyleGuide={sirStyleGuide} notes={strategistContext} />
-              )}
               {currentAgent.key === 'scriptwriter' && (
                 <ShareScore key={topic.id} topic={topic} updateTopic={updateTopic} apiUrl={API_URL} setError={setError}
                   brandVoices={brandVoices} targetAudiences={targetAudiences} sirStyleGuide={sirStyleGuide} script={output} />

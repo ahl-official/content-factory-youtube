@@ -487,7 +487,8 @@ async function runAgent({
   consultationNotes = '',
   creatorProfile = '',
   strategistMode = '',
-  strategistContext = ''
+  strategistContext = '',
+  brief = null
 }) {
   const agent = findAgent(agentKey);
   if (!agent) throw new Error(`Unknown agent key or alias: ${agentKey}`);
@@ -535,6 +536,7 @@ async function runAgent({
   }
 
   if (inputData) userContent += `PRIOR AGENT WORK & PRODUCTION CONTEXT:\n"""\n${inputData}\n"""\n\n`;
+  if (agent.key !== 'content_strategist' && brief) userContent += `${formatBrief(brief)}\n\n`;
   userContent += `Execute your exact mission and deliver your structured output with zero filler.`;
 
   let agentPrompt = agent.prompt;
@@ -564,6 +566,28 @@ async function runAgent({
 }
 
 /**
+ * The choices made on the topic screen. Placed last in the request so it wins
+ * over earlier agents' ideas, which had been pulling scripts away from the title.
+ */
+function formatBrief(brief) {
+  if (!brief?.title) return '';
+  const { title, mustCover, angle, format, creator, selectedHook } = brief;
+  return [
+    'VIDEO BRIEF (this overrides anything above that disagrees with it)',
+    `TITLE: "${title}" - the video must deliver exactly what this title promises.`,
+    mustCover ? `MUST EXPLAIN (the team's own facts, cover every point):\n${mustCover}` : '',
+    angle ? `SHARING ANGLE: ${angle.name} - ${angle.coreIdea}\nOpening hook: ${angle.hook}\nViewer: ${angle.audience}\nThey send it to: ${angle.sharedWith}, because ${angle.whyShare}` : '',
+    selectedHook ? `APPROVED HOOK: ${selectedHook}` : '',
+    format ? `VIDEO FORMAT: ${format.name} (${format.baseType || 'reel'})\n${format.rules || ''}` : '',
+    creator?.style ? `CREATOR STYLE TO FOLLOW (${creator.name}):\n${creator.style}` : '',
+    'Earlier agents\' work is reference only. Drop any prop, test, comparison or scene that does not help deliver the title.',
+    'Do not invent facts, process steps, client stories or results. If a needed fact is missing, write [NEEDS FACT: what is missing] instead.',
+    'Never state a duration, price, pain or comfort claim, guarantee or material unless it appears in MUST EXPLAIN, even if background knowledge mentions it.',
+    'Do not ask questions about the stage of the script; produce your deliverable now.',
+  ].filter(Boolean).join('\n');
+}
+
+/**
  * Runs a multi-agent sequential pipeline from startAgentId to endAgentId.
  */
 async function runPipeline({
@@ -577,7 +601,8 @@ async function runPipeline({
   thumbnailStyle = null,
   editingStyle = null,
   consultationNotes = '',
-  creatorProfile = ''
+  creatorProfile = '',
+  brief = null
 }) {
   const results = [];
   let accumulatedContext = initialData;
@@ -596,7 +621,8 @@ async function runPipeline({
       thumbnailStyle,
       editingStyle,
       consultationNotes,
-      creatorProfile
+      creatorProfile,
+      brief
     });
     results.push(res);
     accumulatedContext += `\n\n========================================\n[DELIVERABLE FROM ${agent.name}]:\n${res.output}`;

@@ -567,11 +567,11 @@ app.delete('/api/knowledge/steps/:agentKey/:id', async (req, res) => {
 // ─── Run a Single Specialized Agent ───────────────────────────────────────────
 app.post('/api/agents/run', async (req, res) => {
   try {
-    const { agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext } = req.body;
+    const { agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext, brief } = req.body;
     if (!agentKey || !topic) return res.status(400).json({ error: 'agentKey and topic are required' });
     await refreshStepKnowledge();
 
-    const result = await runAgent({ agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext });
+    const result = await runAgent({ agentKey, topic, inputData, sirStyleGuide, targetAudience, brandVoice, thumbnailStyle, editingStyle, strategistMode, strategistContext, brief });
     res.json(result);
   } catch (err) {
     logger.error({ err: err.message }, 'agent run error');
